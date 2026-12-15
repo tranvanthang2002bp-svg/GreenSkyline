@@ -149,8 +149,10 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 <script>
 {
 /* ================= CẤU HÌNH ================= */
-const SYNC_SECONDS = 60;
-// Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào.
+const SYNC_SECONDS = 30;
+// Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào;
+// căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
+// căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
 const SOURCES = [
   {name:'GH Pitaland', id:'1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ',            gid:'1849321475'},
   {name:'GH chung',    id:'1j4kJzRBGd9txdkxa5Xdn8Bb96-PBOtuAk3UKC4Y2_tE', gid:'2121418964'},
@@ -226,22 +228,32 @@ async function loadPTG(){
 
 /* ================= ĐỒNG BỘ GIỎ HÀNG ================= */
 let UNITS=new Map(), lastOk=null, syncing=false;
+const LAST=SOURCES.map(()=>null); // lần đọc thành công gần nhất của từng giỏ (dùng khi giỏ lỗi tạm thời)
+const FILL=['typ','dt','tt','dgKV','totKV','dgV','totV'];
 async function sync(){
   if(syncing) return; syncing=true;
   try{
     const res=await Promise.allSettled(SOURCES.map(s=>GioHang.fetchSource(ExcelJS,s)));
     const failed=res.map((r,i)=>r.status==='rejected'?`${SOURCES[i].name}: ${r.reason&&r.reason.message||'lỗi'}`:null).filter(Boolean);
-    if(failed.length===SOURCES.length){
+    // giỏ lỗi tạm thời: dùng lần đọc gần nhất, tối đa 10 phút
+    res.forEach((r,i)=>{ if(r.status==='fulfilled') LAST[i]={...r.value,at:Date.now()}; else if(LAST[i]&&Date.now()-LAST[i].at>600000) LAST[i]=null; });
+    if(LAST.every(x=>!x)){
       $('sync').className='sync err';
-      $('sync').textContent=`Không đồng bộ được giỏ hàng${lastOk?` – đang dùng dữ liệu lúc ${lastOk}`:''} (${failed.join('; ')}). Sẽ thử lại sau ${SYNC_SECONDS} giây.`;
+      $('sync').textContent=`Không đồng bộ được giỏ hàng (${failed.join('; ')}). Sẽ thử lại sau ${SYNC_SECONDS} giây.`;
       return;
     }
-    const next=new Map(), per=[];
-    res.forEach((r,i)=>{ if(r.status!=='fulfilled') return; let add=0;
-      for(const u of r.value.units) if(!next.has(u.code)){ next.set(u.code,{...u,src:SOURCES[i].name}); add++; }
-      per.push(`${SOURCES[i].name} ${add}`); });
-    // giỏ lỗi tạm thời: giữ căn cũ của giỏ đó
-    if(failed.length) for(const [k,u] of UNITS) if(!next.has(k)&&failed.some(f=>f.startsWith(u.src))) next.set(k,u);
+    const next=new Map(), per=[], blocked=new Set();
+    LAST.forEach((v,i)=>{ if(!v) return; let add=0, fill=0;
+      for(const u of v.units){
+        if(blocked.has(u.code)) continue;
+        const old=next.get(u.code);
+        if(!old){ next.set(u.code,{...u,src:SOURCES[i].name,from:{}}); add++; continue; }
+        // căn đã có ở giỏ ưu tiên: chỉ bổ sung ô còn trống
+        let f=false; for(const k of FILL) if((old[k]==null||old[k]==='')&&u[k]!=null&&u[k]!==''){ old[k]=u[k]; old.from[k]=SOURCES[i].name; f=true; }
+        if(f) fill++;
+      }
+      for(const c of v.gone||[]) if(!next.has(c)) blocked.add(c);
+      per.push(`${SOURCES[i].name} ${add}${fill?` + bổ sung giá ${fill} căn`:''}${v.csv?' (bản xem)':''}`); });
     const changed=sig(next)!==sig(UNITS);
     UNITS=next;
     const d=new Date(); lastOk=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
@@ -250,7 +262,7 @@ async function sync(){
     if(changed){ CACHE.clear(); fillCodes(); fillFilter(); update(); runFilter(false); }
   } finally { syncing=false; }
 }
-const sig=m=>[...m.values()].map(u=>[u.code,u.dgKV,u.dgV,u.book].join('|')).sort().join(';');
+const sig=m=>[...m.values()].map(u=>[u.code,u.dgKV,u.dgV,u.totKV,u.totV,u.dt,u.book,u.src].join('|')).sort().join(';');
 
 /* ================= TÍNH ================= */
 function opts(){ return {ck72:Number($('ck72').value), ckSi:Number($('ckSi').value), deposit:toPrice($('depAmt').value)??50000000, date:depSerial()}; }
@@ -304,7 +316,10 @@ function update(){
     return showEmpty(u?'Thiếu giá':'Không có trong giỏ');
   }
   const own=toPrice($('pKV').value)||toPrice($('pV').value);
-  let note=u?`Đã tìm thấy căn ${code} (${u.src}).`:`Căn ${code} không có trong giỏ – đang tính theo đơn giá tự nhập.`;
+  const extra=u?[['dgKV','totKV','không vay',false],['dgV','totV','có vay',true]]
+    .filter(([a,b,,v])=>methods.some(m=>!!m.vay===v)&&(u.from[a]||(u.dgKV==null&&v===false||u.dgV==null&&v)&&u.from[b]))
+    .map(([a,b,l])=>`đơn giá ${l} lấy từ ${u.from[a]||u.from[b]}`):[];
+  let note=u?`Đã tìm thấy căn ${code} (${[u.src,...extra].join('; ')}).`:`Căn ${code} không có trong giỏ – đang tính theo đơn giá tự nhập.`;
   let cls=u&&!own?'ok':'warn';
   if(own&&u) note+=' Đang dùng đơn giá tự nhập.';
   if(u&&u.dt&&pu.gfa&&Math.abs(u.dt-pu.gfa)>0.02){ note+=` Lưu ý: giỏ ghi DT tim tường ${m2(u.dt)}, PTG ghi ${m2(pu.gfa)} – phiếu tính theo PTG.`; cls='warn'; }
