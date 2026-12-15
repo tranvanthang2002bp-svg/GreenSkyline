@@ -1,0 +1,27 @@
+# Phiếu tính giá căn hộ Green Skyline
+
+Web tính giá theo đúng công thức trong file PTG Excel của Green Skyline, đọc giỏ hàng Google Sheet mỗi 60 giây.
+
+## Cập nhật file PTG (làm được trên điện thoại)
+1. Mở thư mục `ptg` của repo này trên GitHub.
+2. Bấm **Add file → Upload files**, chọn file PTG mới (.xlsx hoặc .xlsm), bấm **Commit changes**.
+3. Đợi khoảng 1 phút rồi tải lại trang web.
+
+Nếu thư mục có nhiều file, web dùng file được tải lên gần nhất.
+
+Web tự tìm các ô theo nhãn, nên khi CĐT đổi chiết khấu, lịch thanh toán, chính sách hỗ trợ lãi suất hay giỏ VAT trong file PTG thì web tự theo. Cần giữ nguyên các nhãn sau:
+- Sheet phiếu (sheet đang hiện): "Mã sản phẩm", "Đơn giá/m2 GFA", "Thanh toán đủ 10% trong vòng 72h", "Chiết khấu mua sỉ", "Đặt cọc xác nhận giữ chỗ", "CHIẾT KHẤU LỊCH THANH TOÁN" (ô "THANH TOÁN …" bên dưới), "Giá bán căn hộ", "Giá bán căn hộ bao gồm VAT", "Kinh phí bảo trì", "Tổng giá căn hộ", "Tổng Chiết khấu CTBH". Ô ngày ký HĐMB là ô có công thức `=TODAY()`.
+- Sheet ẩn: bảng "Các loại lịch thanh toán" (tên các phương thức) và sheet giỏ hàng nội bộ có cột "TÊN SẢN PHẨM".
+- Ảnh phiếu lấy đúng vùng in (Print Area) của sheet phiếu.
+
+## Giỏ hàng
+Khai báo ở `SOURCES` đầu phần script trong `index.html` (id file + gid của tab). Giỏ đứng trước được ưu tiên; căn chỉ có ở giỏ sau vẫn được thêm.
+- File Google Sheet phải để quyền **Bất kỳ ai có đường liên kết – Người xem**.
+- Bỏ các dòng đang **ẩn** và các căn tô **đỏ** (đã cọc). Căn trùng trong 1 giỏ: lấy dòng đầu tiên.
+- Phương thức có chữ "VAY" dùng **đơn giá có vay**, các phương thức khác dùng **đơn giá không vay**.
+
+## Các file
+- `index.html` – giao diện, đồng bộ giỏ hàng, lọc căn, tải ảnh / PDF / Excel.
+- `ptg.js` – đọc file PTG và tính bằng HyperFormula (GPLv3) với chính công thức Excel trong file.
+- `gio.js` – đọc giỏ hàng Google Sheet (gồm màu ô và dòng ẩn).
+- `ptg/` – file PTG đang dùng.

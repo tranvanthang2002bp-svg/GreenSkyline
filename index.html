@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phiếu tính giá căn hộ Green Skyline</title>
+<meta name="theme-color" content="#21362c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#21362c;--brand2:#14231b;--gold:#c9a46a;--soft:#e8efe9;--ink:#1d2a23;--muted:#5d6b63;--line:#dfe7e1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(#eef3ef,#f8faf8);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+header{background:var(--brand);color:#fff;padding:22px 20px 20px;border-bottom:4px solid var(--gold)}
+header .brand{font-size:13px;letter-spacing:.22em;font-weight:600;color:var(--gold)}
+header h1{margin:6px 0 0;font-size:28px;line-height:1.15}
+main{max-width:760px;margin:0 auto;padding:18px 16px 40px}
+.sync{background:var(--soft);color:var(--brand);border-radius:12px;padding:11px 14px;font-size:15px;margin-bottom:16px}
+.sync.err{background:#fde2e2;color:#a40000}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 18px;margin-bottom:16px}
+.card h2{margin:0 0 14px;font-size:22px;line-height:1.2}
+.card h3{margin:18px 0 4px;font-size:17px;color:var(--brand)}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+select,input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border:1px solid #c9d6cd;border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+select:focus,input:focus{outline:2px solid var(--brand);outline-offset:1px}
+select:disabled{background:#f2f5f3;color:#98a59d}
+.msg{margin-top:8px;font-size:14px;font-weight:600}
+.msg.err{color:#b00020}.msg.ok{color:#1b7a3a}.msg.warn{color:#9a6400}
+details{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;color:var(--brand);padding:6px 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+@media(max-width:480px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+button{font:inherit;font-weight:700;font-size:16px;color:#fff;background:var(--brand);border:0;border-radius:12px;min-height:50px;cursor:pointer;width:100%}
+button:disabled{background:#a9b8ae;cursor:default}
+button:not(:disabled):active{background:var(--brand2)}
+button.small{min-height:44px;font-size:15px;margin-top:8px}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rows div span:last-child{font-weight:700;text-align:right}
+.total{margin-top:12px;background:var(--soft);border-radius:12px;padding:12px 16px;font-size:20px;font-weight:800;color:var(--brand)}
+.pv{margin-bottom:22px}
+.pv h3{margin:0 0 8px}
+.pv img{width:100%;display:block;border:1px solid #ddd}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
+/* lọc căn */
+#fBox{margin:0;border:0;padding:0}
+#fBox summary{list-style:none;display:block;position:relative;padding:0 34px 0 0}
+#fBox summary::-webkit-details-marker{display:none}
+#fBox summary::after{content:"";position:absolute;right:6px;top:8px;width:11px;height:11px;border-right:3px solid var(--brand);border-bottom:3px solid var(--brand);transform:rotate(45deg);transition:transform .2s}
+#fBox[open] summary::after{transform:rotate(-135deg);top:14px}
+#fBox summary h2{margin:0}
+.fsub{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}.fgrid .full{grid-column:1/-1}
+.fcount{margin:16px 0 6px;font-size:14px;color:var(--muted)}
+.flist{border-top:1px solid var(--line)}
+.fi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.fi:active,.fi.on{background:var(--soft)}
+.fi b{font-size:16px}.fi small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.fi .pr{font-weight:800;color:var(--brand);white-space:nowrap;text-align:right;font-size:15px}
+.fi .pr small{font-weight:400}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:#fff3c4;color:#7a5a00;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+#stage{position:fixed;left:-20000px;top:0}
+/* bản sao sheet Excel */
+.xl{border-collapse:collapse;table-layout:fixed;background:#fff;font-family:"Times New Roman",Tinos,Times,serif;color:#000}
+.xl td{padding:0 3px;overflow:hidden;line-height:1.15}
+.xl td.nw{white-space:nowrap;overflow:visible}
+.xl .sp{position:relative;z-index:1}
+.xlwrap{background:#fff;padding:14px;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">GREEN SKYLINE • VĂN THẮNG REAL ESTATE</div>
+  <h1>Phiếu tính giá căn hộ</h1>
+</header>
+<main>
+  <div id="sync" class="sync">Đang đồng bộ giỏ hàng…</div>
+
+  <section class="card" id="filterCard">
+    <details id="fBox">
+      <summary><h2>Lọc căn</h2><span class="fsub">Tìm căn theo tháp, loại căn, tầng, giá</span></summary>
+      <div class="fgrid">
+        <div><label for="fTower">Tháp</label><select id="fTower"></select></div>
+        <div><label for="fType">Loại căn</label><select id="fType"></select></div>
+        <div><label for="fFloor">Tầng</label><select id="fFloor">
+          <option value="">Tất cả tầng</option><option value="0-9">Tầng thấp (dưới 10)</option>
+          <option value="10-20">Tầng trung (10–20)</option><option value="21-99">Tầng cao (trên 20)</option></select></div>
+        <div><label for="fSort">Sắp xếp</label><select id="fSort">
+          <option value="pa">Giá thấp → cao</option><option value="pd">Giá cao → thấp</option>
+          <option value="fa">Tầng thấp → cao</option><option value="fd">Tầng cao → thấp</option></select></div>
+        <div class="full"><label for="fMethod">Tính giá theo</label><select id="fMethod"></select></div>
+      </div>
+      <div class="hint">Giá hiển thị = Tổng giá căn hộ theo PTG (giá HĐMB đã trừ chiết khấu, gồm VAT và KPBT), theo các lựa chọn chiết khấu ở phần báo giá bên dưới. Bấm vào 1 căn để ra phiếu.</div>
+      <div id="fCount" class="fcount"></div>
+      <div id="fList" class="flist"></div>
+      <button id="fMore" class="small" hidden>Xem thêm</button>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Thông tin báo giá</h2>
+    <label for="code">Mã căn hộ</label>
+    <input id="code" list="codes" placeholder="Ví dụ: T1.04.08" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <datalist id="codes"></datalist>
+    <div id="msg" class="msg"></div>
+    <label for="method">Phương thức thanh toán</label>
+    <select id="method"></select>
+    <div class="grid2">
+      <div><label for="ck72">Thanh toán đủ 10% trong 72h</label>
+        <select id="ck72"><option value="0.01">Chiết khấu 1%</option><option value="0">Không áp dụng</option></select></div>
+      <div><label for="ckSi">Chiết khấu mua sỉ</label><select id="ckSi"><option value="0">Không áp dụng</option></select></div>
+    </div>
+    <details>
+      <summary>Tùy chọn thêm (không bắt buộc)</summary>
+      <div class="grid2">
+        <div><label for="dep">Ngày ký HĐMB (đợt 1)</label><input id="dep" type="date"></div>
+        <div><label for="depAmt">Tiền cọc giữ chỗ (VND)</label><input id="depAmt" inputmode="numeric" value="50.000.000"></div>
+        <div><label for="pKV">Đơn giá không vay tự nhập</label><input id="pKV" inputmode="numeric" placeholder="Để trống = lấy giỏ hàng"></div>
+        <div><label for="pV">Đơn giá có vay tự nhập</label><input id="pV" inputmode="numeric" placeholder="Để trống = lấy giỏ hàng"></div>
+      </div>
+      <div class="hint">Đơn giá tự nhập dùng khi căn chưa có trong giỏ hàng hoặc muốn tính thử giá khác.</div>
+    </details>
+    <div class="btns">
+      <button id="bPng" disabled>Tải ảnh</button>
+      <button id="bPdf" disabled>Tải PDF</button>
+      <button id="bXls" disabled>Tải Excel</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="uTitle">Thông tin căn hộ</h2>
+    <div id="uInfo" class="rows"><div><span>Trạng thái</span><span>Nhập mã căn để bắt đầu</span></div></div>
+  </section>
+
+  <section class="card" id="previewCard" hidden>
+    <h2>Phiếu tính giá xem trước</h2>
+    <div id="preview"></div>
+    <div class="hint">Trên điện thoại có thể nhấn giữ vào ảnh để lưu hoặc chia sẻ.</div>
+  </section>
+  <div class="hint" id="ptgFile" style="text-align:center"></div>
+</main>
+<div id="stage"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js"></script>
+<script src="ptg.js"></script>
+<script src="gio.js"></script>
+<script>
+{
+/* ================= CẤU HÌNH ================= */
+const SYNC_SECONDS = 60;
+// Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào.
+const SOURCES = [
+  {name:'GH Pitaland', id:'1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ',            gid:'1849321475'},
+  {name:'GH chung',    id:'1j4kJzRBGd9txdkxa5Xdn8Bb96-PBOtuAk3UKC4Y2_tE', gid:'2121418964'},
+];
+// Repo GitHub chứa thư mục ptg/ (tự nhận từ địa chỉ trang khi chạy trên GitHub Pages)
+const FALLBACK_REPO = 'tranvanthang2002bp-svg/GreenSkyline';
+const ALL = 'all';
+
+/* ================= TIỆN ÍCH ================= */
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2,'0');
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr = () => { const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const m2 = x => x==null ? '—' : String(+(+x).toFixed(2)).replace('.',',')+' m²';
+const money = n => typeof n==='number' ? Math.round(n).toLocaleString('de-DE') : '—';
+const tyStr = n => (n/1e9).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' tỷ';
+const pct = x => typeof x==='number' ? (x*100).toLocaleString('de-DE',{maximumFractionDigits:2})+'%' : '—';
+const serialOf = (y,m,d) => Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/86400000);
+const depSerial = () => { const [y,m,d]=($('dep').value||todayStr()).split('-').map(Number); return serialOf(y,m,d); };
+const toPrice = s => { const d=String(s||'').replace(/\D/g,''); return d.length>=6 ? Number(d) : null; };
+const floorOf = code => +code.split('.')[1];
+const towerOf = code => code.split('.')[0];
+// gom tên loại căn: "1 PN+", "1PN+" → "1PN+"; "CĂN HỘ KHỐI ĐẾ" → "CHKD"
+function typeKey(s){
+  let k=PTGCore.noAcc(s).replace(/\s+/g,'').toUpperCase();
+  if(k==='CANHOKHOIDE') k='CHKD'; if(k==='PENHOUSE') k='PENTHOUSE'; if(k==='SHOPHOUSE') k='SHOPHOUSE';
+  const L={STUDIO:'Studio',DELUXE:'Deluxe',PENTHOUSE:'Penthouse',SHOPHOUSE:'Shophouse',CHKD:'Căn hộ khối đế'};
+  return {k, l:L[k]||k||'(Chưa ghi loại)'};
+}
+const TYPE_ORDER=['STUDIO','1PN','1PN+','2PN','2PN+','3PN','DELUXE','PENTHOUSE','CHKD','SHOPHOUSE'];
+
+/* ================= ĐỌC FILE PTG (thư mục ptg/ trên GitHub) ================= */
+function repoInfo(){
+  const h=location.hostname, parts=location.pathname.split('/').filter(Boolean);
+  if(/\.github\.io$/.test(h)&&parts.length){
+    const user=h.split('.')[0], repo=parts[0];
+    const sub=parts.slice(1).filter(p=>!/\.html?$/.test(p)).join('/');
+    return {repo:`${user}/${repo}`, folder:(sub?sub+'/':'')+'ptg'};
+  }
+  return {repo:FALLBACK_REPO, folder:'ptg'};
+}
+async function findPTG(){
+  const {repo,folder}=repoInfo(), api=`https://api.github.com/repos/${repo}`;
+  try{
+    const r=await fetch(`${api}/contents/${folder}?ref=main`,{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const list=(await r.json()).filter(f=>f.type==='file'&&/\.xls[xm]$/i.test(f.name));
+    if(!list.length) throw new Error(`chưa có file PTG trong thư mục ${folder}/`);
+    let file=list[0];
+    if(list.length>1){ // nhiều file: lấy file được tải lên gần nhất
+      const dated=await Promise.all(list.map(async f=>{
+        try{ const x=await (await fetch(`${api}/commits?path=${encodeURIComponent(f.path)}&per_page=1`)).json(); return [Date.parse(x[0].commit.committer.date)||0,f]; }
+        catch(e){ return [0,f]; } }));
+      dated.sort((a,b)=>b[0]-a[0]); file=dated[0][1];
+    }
+    try{ localStorage.setItem('gslPTG',JSON.stringify(file)); }catch(e){}
+    return file;
+  }catch(e){
+    try{ const s=JSON.parse(localStorage.getItem('gslPTG')||'null'); if(s) return s; }catch(_){}
+    if(location.protocol==='file:'||location.hostname==='localhost') return {name:'PTG.xlsx',path:'ptg/PTG.xlsx',local:true};
+    throw new Error('không đọc được danh sách file PTG ('+e.message+')');
+  }
+}
+let P=null, ptgErr=null;
+async function loadPTG(){
+  const f=await findPTG();
+  const r=await fetch(`${f.path}?v=${f.sha||Date.now()}`);
+  if(!r.ok) throw new Error(`không tải được ${f.name}`);
+  const buf=await r.arrayBuffer();
+  const wb=new ExcelJS.Workbook(); await wb.xlsx.load(buf.slice(0));
+  return PTGCore.makeEngine(HyperFormula, wb, buf, f.name);
+}
+
+/* ================= ĐỒNG BỘ GIỎ HÀNG ================= */
+let UNITS=new Map(), lastOk=null, syncing=false;
+async function sync(){
+  if(syncing) return; syncing=true;
+  try{
+    const res=await Promise.allSettled(SOURCES.map(s=>GioHang.fetchSource(ExcelJS,s)));
+    const failed=res.map((r,i)=>r.status==='rejected'?`${SOURCES[i].name}: ${r.reason&&r.reason.message||'lỗi'}`:null).filter(Boolean);
+    if(failed.length===SOURCES.length){
+      $('sync').className='sync err';
+      $('sync').textContent=`Không đồng bộ được giỏ hàng${lastOk?` – đang dùng dữ liệu lúc ${lastOk}`:''} (${failed.join('; ')}). Sẽ thử lại sau ${SYNC_SECONDS} giây.`;
+      return;
+    }
+    const next=new Map(), per=[];
+    res.forEach((r,i)=>{ if(r.status!=='fulfilled') return; let add=0;
+      for(const u of r.value.units) if(!next.has(u.code)){ next.set(u.code,{...u,src:SOURCES[i].name}); add++; }
+      per.push(`${SOURCES[i].name} ${add}`); });
+    // giỏ lỗi tạm thời: giữ căn cũ của giỏ đó
+    if(failed.length) for(const [k,u] of UNITS) if(!next.has(k)&&failed.some(f=>f.startsWith(u.src))) next.set(k,u);
+    const changed=sig(next)!==sig(UNITS);
+    UNITS=next;
+    const d=new Date(); lastOk=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    $('sync').className=failed.length?'sync err':'sync';
+    $('sync').textContent=`Đã đồng bộ ${UNITS.size} căn còn bán (${per.join(' · ')}) · ${lastOk}`+(failed.length?` · lỗi ${failed.join('; ')}`:'');
+    if(changed){ CACHE.clear(); fillCodes(); fillFilter(); update(); runFilter(false); }
+  } finally { syncing=false; }
+}
+const sig=m=>[...m.values()].map(u=>[u.code,u.dgKV,u.dgV,u.book].join('|')).sort().join(';');
+
+/* ================= TÍNH ================= */
+function opts(){ return {ck72:Number($('ck72').value), ckSi:Number($('ckSi').value), deposit:toPrice($('depAmt').value)??50000000, date:depSerial()}; }
+// đơn giá cho phương thức: vay → giá có vay; còn lại → giá không vay
+function priceFor(code, m){
+  const own=toPrice($(m.vay?'pV':'pKV').value); if(own) return own;
+  const u=UNITS.get(code); if(!u) return null;
+  const pu=P&&P.units.get(code), gfa=pu&&pu.gfa||u.dt;
+  if(m.vay) return u.dgV ?? (u.totV&&gfa ? Math.round(u.totV/gfa) : null);
+  return u.dgKV ?? (u.totKV&&gfa ? Math.round(u.totKV/gfa) : null);
+}
+const CACHE=new Map();
+function totalOf(code, m, o){
+  const price=priceFor(code,m); if(price==null) return null;
+  const key=[code,m.name,price,o.ck72,o.ckSi,o.deposit,o.date].join('|');
+  if(!CACHE.has(key)) CACHE.set(key, P.totals({code,price,method:m.name,...o}));
+  return CACHE.get(key);
+}
+
+/* ================= GIAO DIỆN BÁO GIÁ ================= */
+let current=null, renderTok=0;
+function fillStatic(){
+  $('method').innerHTML=P.methods.map(m=>`<option value="${esc(m.name)}">${esc(m.label)}${m.ck?` (CK ${pct(m.ck)})`:''}</option>`).join('')+`<option value="${ALL}">Cả ${P.methods.length} phương thức</option>`;
+  $('method').value=ALL;
+  $('fMethod').innerHTML=P.methods.map(m=>`<option value="${esc(m.name)}">${esc(m.label)}</option>`).join('');
+  $('ckSi').innerHTML=`<option value="0">Không áp dụng</option>`+P.si.map(s=>`<option value="${s.rate}">${esc(s.label)} (${pct(s.rate)})</option>`).join('');
+  $('ptgFile').textContent=`File PTG đang dùng: ${P.file}`;
+}
+function fillCodes(){ $('codes').innerHTML=[...UNITS.keys()].sort().map(c=>`<option value="${c}">`).join(''); }
+function setMsg(t,cls){ $('msg').textContent=t; $('msg').className='msg '+(cls||''); }
+function setButtons(on){ for(const b of ['bPng','bPdf','bXls']) $(b).disabled=!on; }
+function showEmpty(status){
+  current=null; renderTok++; setButtons(false);
+  $('uTitle').textContent='Thông tin căn hộ';
+  $('uInfo').innerHTML=`<div><span>Trạng thái</span><span>${esc(status)}</span></div>`;
+  $('previewCard').hidden=true; $('preview').innerHTML='';
+}
+function update(){
+  const raw=$('code').value.trim();
+  if(!P){ setMsg(ptgErr?'Lỗi đọc file PTG: '+ptgErr:'Đang đọc file PTG…', ptgErr?'err':''); return showEmpty(ptgErr?'Lỗi file PTG':'Đang tải'); }
+  if(!raw){ setMsg(''); return showEmpty('Nhập mã căn để bắt đầu'); }
+  const code=GioHang.normCode(raw);
+  if(!code){ setMsg(''); return showEmpty('Nhập đủ mã căn, ví dụ T1.04.08'); }
+  const pu=P.units.get(code);
+  if(!pu){ setMsg(`File PTG không có căn ${code}.`,'err'); return showEmpty('Không có căn'); }
+  const mk=$('method').value, methods = mk===ALL ? P.methods : P.methods.filter(m=>m.name===mk);
+  const u=UNITS.get(code), miss=methods.filter(m=>priceFor(code,m)==null);
+  if(miss.length){
+    if(!u) setMsg(UNITS.size?`Căn ${code} không có trong giỏ hàng (đã cọc, đang ẩn hoặc chưa mở bán). Có thể nhập đơn giá tay ở "Tùy chọn thêm" để tính thử.`:'Đang tải giỏ hàng…', UNITS.size?'err':'');
+    else setMsg(`Giỏ hàng chưa có đơn giá ${miss[0].vay?'có vay':'không vay'} cho căn ${code}.`,'err');
+    return showEmpty(u?'Thiếu giá':'Không có trong giỏ');
+  }
+  const own=toPrice($('pKV').value)||toPrice($('pV').value);
+  let note=u?`Đã tìm thấy căn ${code} (${u.src}).`:`Căn ${code} không có trong giỏ – đang tính theo đơn giá tự nhập.`;
+  let cls=u&&!own?'ok':'warn';
+  if(own&&u) note+=' Đang dùng đơn giá tự nhập.';
+  if(u&&u.dt&&pu.gfa&&Math.abs(u.dt-pu.gfa)>0.02){ note+=` Lưu ý: giỏ ghi DT tim tường ${m2(u.dt)}, PTG ghi ${m2(pu.gfa)} – phiếu tính theo PTG.`; cls='warn'; }
+  setMsg(note,cls);
+  const o=opts();
+  const quotes=methods.map(m=>{ const price=priceFor(code,m); return {m, price, v:P.snapshot({code,price,method:m.name,...o})}; });
+  current={code,u,pu,quotes,all:mk===ALL};
+  showInfo(current);
+  renderPreview(current);
+}
+function showInfo(c){
+  const {u,pu,code}=c, tk=typeKey(pu.loai||u&&u.typ);
+  $('uTitle').textContent=`${code} · ${tk.l}`;
+  let h=[['Tháp · Tầng',`${pu.thap} · Tầng ${pu.tang}`],['Diện tích tim tường',m2(pu.gfa)],['Diện tích thông thủy',m2(pu.nfa)]]
+    .concat(u&&u.book?[['Giỏ hàng','Đang book '+u.book]]:[])
+    .map(([a,b])=>`<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('');
+  if(c.all){
+    h+=`<h3>Tổng giá căn hộ (giá HĐMB, gồm VAT + KPBT)</h3>`+c.quotes.map(q=>`<div><span>${esc(q.m.label)}</span><span>${money(q.v['@total'])} đ</span></div>`).join('');
+    h+=`<div class="hint">Chi tiết từng phương thức xem trên phiếu bên dưới.</div>`;
+    $('uInfo').innerHTML=h; return;
+  }
+  const q=c.quotes[0], v=q.v;
+  h+=[[`Đơn giá ${q.m.vay?'có vay':'không vay'} (niêm yết)`,money(q.price)+' đ/m²'],['Tổng giá niêm yết (gồm VAT + KPBT)',money(v['@listTotal'])+' đ'],
+      ['Chiết khấu CTBH',pct(v['@ckRate'])],['Chiết khấu lịch thanh toán',pct(v['@ckMethod'])],
+      ['Giá HĐMB gồm VAT',money(v['@vatHd'])+' đ'],['Kinh phí bảo trì',money(v['@kpbt'])+' đ']]
+    .map(([a,b])=>`<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('');
+  h+=`<div class="total" style="display:block;border:0">Tổng giá: ${money(v['@total'])} đ</div>`;
+  $('uInfo').innerHTML=h;
+}
+async function renderPreview(c){
+  const tok=++renderTok;
+  setButtons(false);
+  $('previewCard').hidden=false;
+  $('preview').innerHTML=c.quotes.map((q,k)=>`<div class="pv"><h3>${c.quotes.length>1?esc(q.m.label):''}</h3><div id="pv${k}" class="hint">Đang tạo ảnh…</div></div>`).join('');
+  if(document.fonts) await document.fonts.ready;
+  for(let k=0;k<c.quotes.length;k++){
+    const q=c.quotes[k];
+    $('stage').innerHTML=PTGCore.sheetHTML(P.lay,q.v);
+    try{
+      const el=$('stage').firstElementChild;
+      const canvas=await html2canvas(el,{scale:2000/el.offsetWidth,backgroundColor:'#fff',logging:false});
+      if(tok!==renderTok) return;
+      q.png=canvas.toDataURL('image/png'); q.w=canvas.width; q.h=canvas.height;
+      const box=$('pv'+k); box.className='';
+      box.innerHTML=`<img alt="Phiếu tính giá ${esc(c.code)} – ${esc(q.m.label)}" src="${q.png}">`+(c.quotes.length>1?`<button class="small" data-k="${k}">Tải ảnh này</button>`:'');
+    }catch(err){ if(tok!==renderTok) return; $('pv'+k).innerHTML=`<span class="msg err">Không tạo được ảnh: ${esc(err.message)}</span>`; }
+  }
+  $('stage').innerHTML='';
+  if(tok===renderTok) setButtons(true);
+}
+$('preview').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b&&current) savePng(current.quotes[+b.dataset.k]); });
+const fileName=(q,ext)=>`PTG_GSL_${current.code}_${q?q.m.key.toUpperCase():'Ca'+current.quotes.length+'PTTT'}.${ext}`;
+function download(blob,name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+}
+async function savePng(q){ if(q&&q.png) download(await (await fetch(q.png)).blob(), fileName(q,'png')); }
+$('bPng').addEventListener('click', async()=>{
+  if(!current) return;
+  for(const q of current.quotes){ await savePng(q); await new Promise(r=>setTimeout(r,700)); }
+});
+$('bPdf').addEventListener('click', ()=>{
+  if(!current) return;
+  try{
+    const {jsPDF}=window.jspdf, qs=current.quotes.filter(q=>q.png);
+    const W=595.28, H0=W*qs[0].h/qs[0].w;
+    const doc=new jsPDF({unit:'pt',format:[W,H0],compress:true});
+    qs.forEach((q,i)=>{ const H=W*q.h/q.w; if(i) doc.addPage([W,H]); doc.addImage(q.png,'PNG',0,0,W,H,undefined,'FAST'); });
+    download(doc.output('blob'), fileName(current.all?null:current.quotes[0],'pdf'));
+  }catch(e){ setMsg('Lỗi tạo PDF: '+e.message,'err'); }
+});
+$('bXls').addEventListener('click', async()=>{
+  if(!current) return;
+  $('bXls').disabled=true;
+  try{
+    const buf=await PTGCore.exportExcel(ExcelJS,P,current.quotes);
+    download(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), fileName(current.all?null:current.quotes[0],'xlsx'));
+  }catch(e){ setMsg('Lỗi tạo Excel: '+e.message,'err'); }
+  finally{ $('bXls').disabled=false; }
+});
+
+/* ================= LỌC CĂN ================= */
+let fShow=20, fSel=null, fTok=0;
+function unitType(code){ const pu=P&&P.units.get(code), u=UNITS.get(code); return typeKey(pu&&pu.loai||u&&u.typ); }
+function fillFilter(){
+  const keepT=$('fTower').value, keepY=$('fType').value;
+  const towers=[...new Set([...UNITS.keys()].map(towerOf))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+  $('fTower').innerHTML=`<option value="">Tất cả tháp</option>`+towers.map(t=>`<option value="${t}">${t==='T1'?'T1 (Skyline Central)':t}</option>`).join('');
+  if(towers.includes(keepT)) $('fTower').value=keepT;
+  const tw=$('fTower').value, types=new Map();
+  for(const c of UNITS.keys()) if(!tw||towerOf(c)===tw){ const t=unitType(c); types.set(t.k,t.l); }
+  const rank=k=>{ const i=TYPE_ORDER.indexOf(k); return i<0?99:i; };
+  const tl=[...types].sort((a,b)=>rank(a[0])-rank(b[0])||a[1].localeCompare(b[1]));
+  $('fType').innerHTML=`<option value="">Tất cả loại</option>`+tl.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  if(tl.some(x=>x[0]===keepY)) $('fType').value=keepY;
+}
+async function runFilter(reset){
+  if(reset) fShow=20;
+  const tok=++fTok;
+  const clear=t=>{ $('fCount').textContent=t; $('fList').innerHTML=''; $('fMore').hidden=true; };
+  if(!$('fBox').open) return;
+  if(!P||!UNITS.size) return clear(P?'Đang tải giỏ hàng…':(ptgErr?'Lỗi đọc file PTG':'Đang đọc file PTG…'));
+  const tw=$('fTower').value, ty=$('fType').value, fl=$('fFloor').value, m=P.methods.find(x=>x.name===$('fMethod').value)||P.methods[0], o=opts();
+  const [f1,f2]=fl?fl.split('-').map(Number):[0,999];
+  const list=[...UNITS.keys()].filter(c=>(!tw||towerOf(c)===tw)&&(!ty||unitType(c).k===ty)&&floorOf(c)>=f1&&floorOf(c)<=f2).sort();
+  const out=[]; let miss=0;
+  for(let i=0;i<list.length;i++){
+    const c=list[i];
+    if(!P.units.has(c)){ miss++; continue; }
+    const t=totalOf(c,m,o); if(!t){ miss++; continue; }
+    out.push({code:c, total:t.total, floor:floorOf(c)});
+    if(i%6===5){ $('fCount').textContent=`Đang tính giá ${i+1}/${list.length} căn…`; await new Promise(r=>setTimeout(r,0)); if(tok!==fTok) return; }
+  }
+  if(tok!==fTok) return;
+  const so=$('fSort').value, d=so[1]==='d'?-1:1;
+  out.sort((a,b)=>(so[0]==='p'?a.total-b.total:a.floor-b.floor||a.total-b.total)*d||a.code.localeCompare(b.code));
+  $('fCount').textContent=`Tìm thấy ${out.length} căn`+(miss?` · ${miss} căn thiếu giá hoặc không có trong PTG`:'');
+  $('fList').innerHTML=out.slice(0,fShow).map(r=>{ const u=UNITS.get(r.code), pu=P.units.get(r.code);
+    return `<div class="fi${r.code===fSel?' on':''}" data-c="${r.code}"><div><b>${r.code}</b>${u.book?'<span class="tag">Đang book</span>':''}<small>Tháp ${esc(pu.thap)} · ${esc(unitType(r.code).l)} · Tầng ${r.floor}</small><small>Tim tường ${m2(pu.gfa)} · TT ${m2(pu.nfa)}</small></div><div class="pr">${tyStr(r.total)}<small>${money(r.total)}</small></div></div>`; }).join('');
+  $('fMore').hidden=out.length<=fShow;
+  $('fMore').textContent=`Xem thêm (còn ${out.length-fShow} căn)`;
+}
+$('fBox').addEventListener('toggle',()=>runFilter(true));
+$('fTower').addEventListener('change',()=>{ fillFilter(); runFilter(true); });
+for(const id of ['fType','fFloor','fMethod','fSort']) $(id).addEventListener('change',()=>runFilter(true));
+$('fMore').addEventListener('click',()=>{ fShow+=20; runFilter(false); });
+$('fList').addEventListener('click',e=>{
+  const it=e.target.closest('.fi'); if(!it) return;
+  fSel=it.dataset.c;
+  $('code').value=fSel; $('method').value=$('fMethod').value;
+  for(const el of $('fList').querySelectorAll('.fi')) el.classList.toggle('on',el.dataset.c===fSel);
+  update();
+  $('uTitle').closest('.card').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+/* ================= KHỞI ĐỘNG ================= */
+$('dep').value=todayStr();
+let t;
+const later=ms=>{ clearTimeout(t); t=setTimeout(update,ms); };
+$('code').addEventListener('input',()=>later(350));
+$('code').addEventListener('change',()=>later(0));
+$('method').addEventListener('change',()=>later(0));
+for(const id of ['ck72','ckSi','dep']) $(id).addEventListener('change',()=>{ later(0); runFilter(false); });
+for(const id of ['depAmt','pKV','pV']) $(id).addEventListener('input',()=>{ later(500); });
+$('depAmt').addEventListener('blur',()=>{ const n=toPrice($('depAmt').value); if(n) $('depAmt').value=money(n); });
+for(const id of ['pKV','pV']) $(id).addEventListener('blur',()=>{ const n=toPrice($(id).value); $(id).value=n?money(n):''; runFilter(false); });
+update();
+loadPTG().then(x=>{ P=x; fillStatic(); fillFilter(); update(); runFilter(true); })
+  .catch(e=>{ ptgErr=e.message; update(); });
+sync();
+setInterval(()=>{ if(!document.hidden) sync(); }, SYNC_SECONDS*1000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) sync(); });
+}
+</script>
+</body>
+</html>
