@@ -55,6 +55,8 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 .links a small{display:block;font-weight:400;color:var(--muted);font-size:13px}
 .pvbox{overflow:hidden;border:1px solid #ddd;background:#fff}
 .pvbox>div{transform-origin:0 0}
+.pvbox.img{height:auto!important}
+.pvbox img{width:100%;display:block;-webkit-touch-callout:default}
 .fsub{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}.fgrid .full{grid-column:1/-1}
 .fcount{margin:16px 0 6px;font-size:14px;color:var(--muted)}
@@ -141,7 +143,7 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
   <section class="card" id="previewCard" hidden>
     <h2>Phiếu tính giá xem trước</h2>
     <div id="preview"></div>
-    <div class="hint">Bấm "Tải ảnh" / "Tải PDF" để lưu hoặc chia sẻ phiếu.</div>
+    <div class="hint">Trên điện thoại có thể nhấn giữ vào ảnh phiếu để lưu hoặc chia sẻ.</div>
   </section>
   <section class="card" id="docsCard">
     <details id="dBox" class="fold">
@@ -150,7 +152,8 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
       <div id="dPtg" class="links"><span class="hint">Đang đọc file PTG…</span></div>
       <h3>Giỏ hàng (Google Sheets)</h3>
       <div class="links">
-        <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ/edit">Giỏ hàng Pitaland<small>Giỏ hàng độc quyền Green Skyline</small></a>
+        <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ/edit">Giỏ hàng Pitaland<small>Giỏ hàng độc quyền Green Skyline (web tính giá theo giỏ này)</small></a>
+        <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1j4kJzRBGd9txdkxa5Xdn8Bb96-PBOtuAk3UKC4Y2_tE/edit?gid=2121418964#gid=2121418964">Giỏ hàng chung<small>Chỉ để xem, web không đồng bộ giỏ này</small></a>
       </div>
     </details>
   </section>
@@ -391,18 +394,43 @@ async function renderPreview(c){
     $('pv'+k).innerHTML=`<div>${PTGCore.sheetHTML(P.lay,c.quotes[k].v)}</div>`;
     fitPreview();
   }
+  // sau đó đổi từng phiếu thành ảnh (để nhấn giữ lưu được), lần lượt, nhường máy giữa các ảnh
+  await new Promise(r=>setTimeout(r,300));
+  for(let k=0;k<c.quotes.length;k++){
+    if(tok!==renderTok) return;
+    const q=c.quotes[k];
+    try{ await makePng(q); }catch(e){ continue; }
+    if(tok!==renderTok) return;
+    // giải mã ảnh trước (không chặn màn hình) rồi mới thay vào chỗ phiếu HTML
+    const img=new Image(); img.alt=`Phiếu tính giá ${c.code} – ${q.m.label}`; img.src=q.png;
+    try{ await img.decode(); }catch(e){}
+    if(tok!==renderTok) return;
+    const box=$('pv'+k); box.classList.add('img'); box.replaceChildren(img);
+    await new Promise(r=>setTimeout(r,60));
+  }
 }
 async function makePng(q){
   if(q.png) return q;
   if(document.fonts) await document.fonts.ready;
-  $('stage').innerHTML=PTGCore.sheetHTML(P.lay,q.v);
+  if(q.job) return q.job; // đang tạo dở (vd. vừa chạy ngầm vừa bấm tải)
+  // tạo lần lượt từng ảnh (dùng chung vùng #stage)
+  const run=async()=>{
+  if(q.png) return q;
+  const stage=$('stage');
+  stage.innerHTML=PTGCore.sheetHTML(P.lay,q.v);
   try{
-    const el=$('stage').firstElementChild;
-    const canvas=await html2canvas(el,{scale:2000/el.offsetWidth,backgroundColor:'#fff',logging:false});
+    const el=stage.firstElementChild;
+    // chỉ chụp phần phiếu, bỏ qua phần còn lại của trang → nhanh hơn nhiều
+    const canvas=await html2canvas(el,{scale:2000/el.offsetWidth,backgroundColor:'#fff',logging:false,
+      ignoreElements:x=>document.body.contains(x)&&!stage.contains(x)&&!x.contains(stage)});
     q.png=canvas.toDataURL('image/png'); q.w=canvas.width; q.h=canvas.height;
-  } finally { $('stage').innerHTML=''; }
+  } finally { stage.innerHTML=''; q.job=null; }
   return q;
+  };
+  q.job=pngLock=pngLock.catch(()=>{}).then(run);
+  return q.job;
 }
+let pngLock=Promise.resolve();
 // chạy việc tạo ảnh với nút đang bấm hiện "Đang tạo…"
 async function busy(btn, fn){
   const old=btn.textContent; btn.disabled=true; btn.textContent='Đang tạo…';
