@@ -357,21 +357,20 @@ function update(){
 }
 function showInfo(c){
   const {u,pu,code}=c, tk=typeKey(pu.loai||u&&u.typ);
-  $('uTitle').textContent=`${code} · ${tk.l}`;
-  let h=[['Tháp · Tầng',`${pu.thap} · Tầng ${pu.tang}`],['Diện tích tim tường',m2(pu.gfa)],['Diện tích thông thủy',m2(pu.nfa)]]
-    .concat(u&&u.book?[['Giỏ hàng','Đang book '+u.book]]:[])
-    .map(([a,b])=>`<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('');
+  $('uTitle').textContent=`${code} · ${tk.l.toUpperCase()}`;
+  const row=(a,b,bold)=>`<div${bold?' style="font-weight:800"':''}><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+  // thông tin căn: tim tường, thông thủy, sân vườn (nếu có), chiều cao (căn Deluxe)
+  let h=row('Tim tường',m2(pu.gfa))+row('Thông thủy',m2(pu.nfa))
+    +(pu.sva>0?row('Sân vườn',m2(pu.sva)):'')
+    +(tk.k==='DELUXE'?row('Chiều cao','6m4'):'');
   if(c.all){
-    h+=`<h3>Tổng giá căn hộ (giá HĐMB, gồm VAT + KPBT)</h3>`+c.quotes.map(q=>`<div><span>${esc(q.m.label)}</span><span>${money(q.v['@total'])} đ</span></div>`).join('');
+    h+=`<h3>Tổng giá căn hộ (gồm VAT + KPBT)</h3>`+c.quotes.map(q=>row(q.m.label,money(q.v['@total'])+' đ')).join('');
     h+=`<div class="hint">Chi tiết từng phương thức xem trên phiếu bên dưới.</div>`;
     $('uInfo').innerHTML=h; return;
   }
   const q=c.quotes[0], v=q.v;
-  h+=[[`Đơn giá ${q.m.vay?'có vay':'không vay'} (niêm yết)`,money(q.price)+' đ/m²'],['Tổng giá niêm yết (gồm VAT + KPBT)',money(v['@listTotal'])+' đ'],
-      ['Chiết khấu CTBH',pct(v['@ckRate'])],['Chiết khấu lịch thanh toán',pct(v['@ckMethod'])],
-      ['Giá HĐMB gồm VAT',money(v['@vatHd'])+' đ'],['Kinh phí bảo trì',money(v['@kpbt'])+' đ']]
-    .map(([a,b])=>`<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('');
-  h+=`<div class="total" style="display:block;border:0">Tổng giá: ${money(v['@total'])} đ</div>`;
+  h+=row('Đơn giá niêm yết',money(q.price)+' đ')+row('Giá gồm VAT',money(v['@vatHd'])+' đ')
+    +row('Kinh phí bảo trì',money(v['@kpbt'])+' đ')+row('Tổng giá',money(v['@total'])+' đ',true);
   $('uInfo').innerHTML=h;
 }
 // Phiếu xem trước hiện ngay bằng HTML (thu nhỏ cho vừa khung); ảnh PNG chỉ tạo khi bấm tải.

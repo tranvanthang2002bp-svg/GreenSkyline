@@ -151,7 +151,7 @@ function analyse(wb){
       const code=String(textOf(w.getCell(r,C('ten san pham')).value)||'').trim().toUpperCase(); if(!code) continue;
       const val=k=>{ const c=C(k); if(!c) return null; let v=w.getCell(r,c).value; if(isFormula(v)) v=v.result; return textOf(v); };
       units.set(code,{code, loai:String(val('loai san pham')||'').trim(), thap:String(val('thap')||code.split('.')[0]).trim(),
-        tang:+val('tang')||+code.split('.')[1]||null, can:String(val('can so')||'').trim(), nfa:+val('dt thong thuy')||null, gfa:+val('dt tim tuong')||null});
+        tang:+val('tang')||+code.split('.')[1]||null, can:String(val('can so')||'').trim(), nfa:+val('dt thong thuy')||null, gfa:+val('dt tim tuong')||null, sva:+val('dt sv')||0});
     }
     break;
   }
