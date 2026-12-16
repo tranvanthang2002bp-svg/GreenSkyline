@@ -28,3 +28,6 @@ Hiện chỉ dùng giỏ **Pitaland** (đã bỏ giỏ hàng chung). Khai báo �
 - `ptg.js` – đọc file PTG và tính bằng HyperFormula (GPLv3) với chính công thức Excel trong file.
 - `gio.js` – đọc giỏ hàng Google Sheet (gồm màu ô và dòng ẩn).
 - `ptg/` – file PTG đang dùng.
+
+## Cập nhật web
+Mỗi lần sửa web, đổi chuỗi `VERSION` trong `index.html` (và `?v=` sau `ptg.js`, `gio.js`). Trang đang mở trên điện thoại sẽ tự tải lại bản mới trong vòng 30 giây hoặc khi mở lại trang, không bị kẹt bản cũ trong bộ nhớ đệm.
