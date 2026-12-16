@@ -193,10 +193,12 @@ function layout(wb, ws, print, theme){
         const bb=bdOf(ws.getCell(mg.r2,mg.c1).border,'bottom'); if(bb) st.bd.b=bb;
         st.cs=mg.cs; st.rs=mg.rs;
       }
-      // Excel cũng vẽ viền mà ô bên cạnh kẻ (vd. cạnh phải của ô = cạnh trái của ô bên phải, kể cả ô ngoài vùng in)
+      // Ô sát mép phiếu: Excel vẫn vẽ viền do ô bên ngoài vùng in kẻ (vd. cạnh phải của ô = cạnh trái của ô bên phải).
+      // Chỉ mượn viền khi ô bên cạnh không có trên phiếu, để không vẽ 1 cạnh 2 lần (viền bị dày).
       const rEnd=mg?mg.r2:r, cEnd=mg?mg.c2:c;
-      const nb=[['r',r,cEnd+1,'left'],['b',rEnd+1,c,'top'],['l',r,c-1,'right'],['t',r-1,c,'bottom']];
-      for(const [k,rr,cc,side] of nb) if(!st.bd[k]&&rr>=1&&cc>=1){ const x=bdOf(ws.getCell(rr,cc).border,side); if(x) st.bd[k]=x; }
+      const nb=[['r',r,cEnd+1,'left',!colSet.has(cEnd+1)],['b',rEnd+1,c,'top',!rowSet.has(rEnd+1)],
+                ['l',r,c-1,'right',!colSet.has(c-1)],['t',r-1,c,'bottom',!rowSet.has(r-1)]];
+      for(const [k,rr,cc,side,out] of nb) if(out&&!st.bd[k]&&rr>=1&&cc>=1){ const x=bdOf(ws.getCell(rr,cc).border,side); if(x) st.bd[k]=x; }
       const v=cell.value, item={a:cell.address,s:st};
       if(v&&v.richText) item.rt=v.richText.map(x=>({t:x.text,f:fontOf(x.font||cell.font,theme)}));
       line.push(item);
