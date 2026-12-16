@@ -129,7 +129,7 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
       <div class="hint">Đơn giá tự nhập dùng khi căn chưa có trong giỏ hàng hoặc muốn tính thử giá khác.</div>
     </details>
     <div class="btns">
-      <button id="bPng" disabled>Tải ảnh</button>
+      <button id="bPng" disabled>Lưu ảnh</button>
       <button id="bPdf" disabled>Tải PDF</button>
       <button id="bXls" disabled>Tải Excel</button>
     </div>
@@ -143,7 +143,7 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
   <section class="card" id="previewCard" hidden>
     <h2>Phiếu tính giá xem trước</h2>
     <div id="preview"></div>
-    <div class="hint">Trên điện thoại có thể nhấn giữ vào ảnh phiếu để lưu hoặc chia sẻ.</div>
+    <div class="hint">Trên điện thoại: bấm "Lưu ảnh" rồi chọn "Lưu hình ảnh" để lưu cả các phiếu vào album một lần, hoặc nhấn giữ từng ảnh.</div>
   </section>
   <section class="card" id="docsCard">
     <details id="dBox" class="fold">
@@ -387,7 +387,7 @@ async function renderPreview(c){
   const tok=++renderTok;
   $('previewCard').hidden=false;
   $('preview').innerHTML=c.quotes.map((q,k)=>`<div class="pv"><h3>${c.quotes.length>1?esc(q.m.label):''}</h3><div id="pv${k}" class="pvbox"></div>`+
-    (c.quotes.length>1?`<button class="small" data-k="${k}">Tải ảnh này</button>`:'')+`</div>`).join('');
+    (c.quotes.length>1?`<button class="small" data-k="${k}">Lưu ảnh này</button>`:'')+`</div>`).join('');
   setButtons(true);
   for(let k=0;k<c.quotes.length;k++){
     if(k) await new Promise(r=>setTimeout(r,0)); // nhường cho trình duyệt vẽ phiếu trước
@@ -438,17 +438,31 @@ async function busy(btn, fn){
   try{ await fn(); }catch(e){ setMsg('Lỗi tạo file: '+e.message,'err'); }
   finally{ btn.textContent=old; btn.disabled=false; }
 }
-$('preview').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b&&current){ const c=current; busy(b,()=>savePng(c.quotes[+b.dataset.k])); } });
+$('preview').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b&&current) saveImages(b, current, [current.quotes[+b.dataset.k]]); });
 const fileName=(q,ext)=>`PTG_GSL_${current.code}_${q?q.m.key.toUpperCase():'Ca'+current.quotes.length+'PTTT'}.${ext}`;
 function download(blob,name){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
 }
 async function savePng(q){ await makePng(q); download(await (await fetch(q.png)).blob(), fileName(q,'png')); }
-$('bPng').addEventListener('click', ()=>{
-  if(!current) return; const c=current;
-  busy($('bPng'), async()=>{ for(const q of c.quotes){ await savePng(q); await new Promise(r=>setTimeout(r,700)); } });
-});
+// ảnh PNG (data URL) → File, làm đồng bộ để gọi chia sẻ ngay trong lần bấm
+function pngFile(q){ const b=atob(q.png.split(',')[1]), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return new File([u],fileName(q,'png'),{type:'image/png'}); }
+// Điện thoại: mở bảng Chia sẻ với các ảnh → "Lưu x hình ảnh" vào album 1 lần. Máy tính: tải từng ảnh.
+async function saveImages(btn, c, qs){
+  if(navigator.canShare && qs.every(q=>q.png)){
+    const files=qs.map(pngFile);
+    if(navigator.canShare({files})){
+      try{ await navigator.share({files}); }
+      catch(e){ if(e.name!=='AbortError') setMsg('Không mở được bảng chia sẻ: '+e.message,'err'); }
+      return;
+    }
+  }
+  const share=!!navigator.canShare;
+  await busy(btn, async()=>{ for(const q of qs){ await makePng(q); if(!share){ await savePng(q); await new Promise(r=>setTimeout(r,700)); } } });
+  // ảnh vừa tạo xong: trình duyệt cần 1 lần bấm mới để mở bảng chia sẻ
+  if(share&&current===c) setMsg('Ảnh đã sẵn sàng – bấm lại nút để lưu vào album.','warn');
+}
+$('bPng').addEventListener('click', ()=>{ if(current) saveImages($('bPng'), current, current.quotes); });
 $('bPdf').addEventListener('click', ()=>{
   if(!current) return; const c=current;
   busy($('bPdf'), async()=>{
