@@ -44,11 +44,17 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 .hint{font-size:13px;color:var(--muted);margin-top:4px}
 /* lọc căn */
 #fBox{margin:0;border:0;padding:0}
-#fBox summary{list-style:none;display:block;position:relative;padding:0 34px 0 0}
-#fBox summary::-webkit-details-marker{display:none}
-#fBox summary::after{content:"";position:absolute;right:6px;top:8px;width:11px;height:11px;border-right:3px solid var(--brand);border-bottom:3px solid var(--brand);transform:rotate(45deg);transition:transform .2s}
-#fBox[open] summary::after{transform:rotate(-135deg);top:14px}
-#fBox summary h2{margin:0}
+#fBox summary,.fold summary{list-style:none;display:block;position:relative;padding:0 34px 0 0}
+#fBox summary::-webkit-details-marker,.fold summary::-webkit-details-marker{display:none}
+#fBox summary::after,.fold summary::after{content:"";position:absolute;right:6px;top:8px;width:11px;height:11px;border-right:3px solid var(--brand);border-bottom:3px solid var(--brand);transform:rotate(45deg);transition:transform .2s}
+#fBox[open] summary::after,.fold[open] summary::after{transform:rotate(-135deg);top:14px}
+#fBox summary h2,.fold summary h2{margin:0}
+.links{display:grid;gap:8px}
+.links a{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--brand);font-weight:700;text-decoration:none;background:#fff}
+.links a:active{background:var(--soft)}
+.links a small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.pvbox{overflow:hidden;border:1px solid #ddd;background:#fff}
+.pvbox>div{transform-origin:0 0}
 .fsub{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}.fgrid .full{grid-column:1/-1}
 .fcount{margin:16px 0 6px;font-size:14px;color:var(--muted)}
@@ -135,7 +141,18 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
   <section class="card" id="previewCard" hidden>
     <h2>Phiếu tính giá xem trước</h2>
     <div id="preview"></div>
-    <div class="hint">Trên điện thoại có thể nhấn giữ vào ảnh để lưu hoặc chia sẻ.</div>
+    <div class="hint">Bấm "Tải ảnh" / "Tải PDF" để lưu hoặc chia sẻ phiếu.</div>
+  </section>
+  <section class="card" id="docsCard">
+    <details id="dBox" class="fold">
+      <summary><h2>Tài liệu</h2><span class="fsub">File PTG và link giỏ hàng</span></summary>
+      <h3>Phiếu tính giá (file Excel)</h3>
+      <div id="dPtg" class="links"><span class="hint">Đang đọc file PTG…</span></div>
+      <h3>Giỏ hàng (Google Sheets)</h3>
+      <div class="links">
+        <a target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ/edit">Giỏ hàng Pitaland<small>Giỏ hàng độc quyền Green Skyline</small></a>
+      </div>
+    </details>
   </section>
   <div class="hint" id="ptgFile" style="text-align:center"></div>
 </main>
@@ -154,8 +171,7 @@ const SYNC_SECONDS = 30;
 // căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
 // căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
 const SOURCES = [
-  {name:'GH Pitaland', id:'1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ',            gid:'1849321475'},
-  {name:'GH chung',    id:'1j4kJzRBGd9txdkxa5Xdn8Bb96-PBOtuAk3UKC4Y2_tE', gid:'2121418964'},
+  {name:'GH Pitaland', id:'1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ', gid:'1849321475'},
 ];
 // Repo GitHub chứa thư mục ptg/ (tự nhận từ địa chỉ trang khi chạy trên GitHub Pages)
 const FALLBACK_REPO = 'tranvanthang2002bp-svg/GreenSkyline';
@@ -259,7 +275,7 @@ async function sync(){
     const d=new Date(); lastOk=`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     $('sync').className=failed.length?'sync err':'sync';
     $('sync').textContent=`Đã đồng bộ ${UNITS.size} căn còn bán (${per.join(' · ')}) · ${lastOk}`+(failed.length?` · lỗi ${failed.join('; ')}`:'');
-    if(changed){ CACHE.clear(); fillCodes(); fillFilter(); update(); runFilter(false); }
+    if(changed){ CACHE.clear(); SNAP.clear(); syncVer++; fillCodes(); fillFilter(); update(); runFilter(false); }
   } finally { syncing=false; }
 }
 const sig=m=>[...m.values()].map(u=>[u.code,u.dgKV,u.dgV,u.totKV,u.totV,u.dt,u.book,u.src].join('|')).sort().join(';');
@@ -274,7 +290,7 @@ function priceFor(code, m){
   if(m.vay) return u.dgV ?? (u.totV&&gfa ? Math.round(u.totV/gfa) : null);
   return u.dgKV ?? (u.totKV&&gfa ? Math.round(u.totKV/gfa) : null);
 }
-const CACHE=new Map();
+const CACHE=new Map(), SNAP=new Map(); let syncVer=0;
 function totalOf(code, m, o){
   const price=priceFor(code,m); if(price==null) return null;
   const key=[code,m.name,price,o.ck72,o.ckSi,o.deposit,o.date].join('|');
@@ -290,6 +306,7 @@ function fillStatic(){
   $('fMethod').innerHTML=P.methods.map(m=>`<option value="${esc(m.name)}">${esc(m.label)}</option>`).join('');
   $('ckSi').innerHTML=`<option value="0">Không áp dụng</option>`+P.si.map(s=>`<option value="${s.rate}">${esc(s.label)} (${pct(s.rate)})</option>`).join('');
   $('ptgFile').textContent=`File PTG đang dùng: ${P.file}`;
+  $('dPtg').innerHTML=`<a href="ptg/${encodeURIComponent(P.file)}" download="${esc(P.file)}">PTG Green Skyline<small>${esc(P.file)}</small></a>`;
 }
 function fillCodes(){ $('codes').innerHTML=[...UNITS.keys()].sort().map(c=>`<option value="${c}">`).join(''); }
 function setMsg(t,cls){ $('msg').textContent=t; $('msg').className='msg '+(cls||''); }
@@ -325,8 +342,13 @@ function update(){
   if(u&&u.dt&&pu.gfa&&Math.abs(u.dt-pu.gfa)>0.02){ note+=` Lưu ý: giỏ ghi DT tim tường ${m2(u.dt)}, PTG ghi ${m2(pu.gfa)} – phiếu tính theo PTG.`; cls='warn'; }
   setMsg(note,cls);
   const o=opts();
-  const quotes=methods.map(m=>{ const price=priceFor(code,m); return {m, price, v:P.snapshot({code,price,method:m.name,...o})}; });
-  current={code,u,pu,quotes,all:mk===ALL};
+  // cùng căn, cùng lựa chọn như lần trước (vd. gõ xong rồi bấm ra ngoài) → không tính / vẽ lại
+  const key=[code,mk,syncVer,JSON.stringify(o),methods.map(m=>priceFor(code,m)).join(',')].join('|');
+  if(current&&current.key===key){ setMsg(note,cls); return; }
+  const quotes=methods.map(m=>{ const price=priceFor(code,m), sk=[code,m.name,price,o.ck72,o.ckSi,o.deposit,o.date].join('|');
+    if(!SNAP.has(sk)) SNAP.set(sk,P.snapshot({code,price,method:m.name,...o}));
+    return {m, price, v:SNAP.get(sk)}; });
+  current={key,code,u,pu,quotes,all:mk===ALL};
   showInfo(current);
   renderPreview(current);
 }
@@ -349,47 +371,65 @@ function showInfo(c){
   h+=`<div class="total" style="display:block;border:0">Tổng giá: ${money(v['@total'])} đ</div>`;
   $('uInfo').innerHTML=h;
 }
+// Phiếu xem trước hiện ngay bằng HTML (thu nhỏ cho vừa khung); ảnh PNG chỉ tạo khi bấm tải.
+function fitPreview(){
+  for(const box of document.querySelectorAll('.pvbox')){
+    const inner=box.firstElementChild; if(!inner) continue;
+    const k=box.clientWidth/inner.scrollWidth; inner.style.transform=`scale(${k})`; box.style.height=Math.ceil(inner.scrollHeight*k)+'px';
+  }
+}
+window.addEventListener('resize',fitPreview);
 async function renderPreview(c){
   const tok=++renderTok;
-  setButtons(false);
   $('previewCard').hidden=false;
-  $('preview').innerHTML=c.quotes.map((q,k)=>`<div class="pv"><h3>${c.quotes.length>1?esc(q.m.label):''}</h3><div id="pv${k}" class="hint">Đang tạo ảnh…</div></div>`).join('');
-  if(document.fonts) await document.fonts.ready;
+  $('preview').innerHTML=c.quotes.map((q,k)=>`<div class="pv"><h3>${c.quotes.length>1?esc(q.m.label):''}</h3><div id="pv${k}" class="pvbox"></div>`+
+    (c.quotes.length>1?`<button class="small" data-k="${k}">Tải ảnh này</button>`:'')+`</div>`).join('');
+  setButtons(true);
   for(let k=0;k<c.quotes.length;k++){
-    const q=c.quotes[k];
-    $('stage').innerHTML=PTGCore.sheetHTML(P.lay,q.v);
-    try{
-      const el=$('stage').firstElementChild;
-      const canvas=await html2canvas(el,{scale:2000/el.offsetWidth,backgroundColor:'#fff',logging:false});
-      if(tok!==renderTok) return;
-      q.png=canvas.toDataURL('image/png'); q.w=canvas.width; q.h=canvas.height;
-      const box=$('pv'+k); box.className='';
-      box.innerHTML=`<img alt="Phiếu tính giá ${esc(c.code)} – ${esc(q.m.label)}" src="${q.png}">`+(c.quotes.length>1?`<button class="small" data-k="${k}">Tải ảnh này</button>`:'');
-    }catch(err){ if(tok!==renderTok) return; $('pv'+k).innerHTML=`<span class="msg err">Không tạo được ảnh: ${esc(err.message)}</span>`; }
+    if(k) await new Promise(r=>setTimeout(r,0)); // nhường cho trình duyệt vẽ phiếu trước
+    if(tok!==renderTok) return;
+    $('pv'+k).innerHTML=`<div>${PTGCore.sheetHTML(P.lay,c.quotes[k].v)}</div>`;
+    fitPreview();
   }
-  $('stage').innerHTML='';
-  if(tok===renderTok) setButtons(true);
 }
-$('preview').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b&&current) savePng(current.quotes[+b.dataset.k]); });
+async function makePng(q){
+  if(q.png) return q;
+  if(document.fonts) await document.fonts.ready;
+  $('stage').innerHTML=PTGCore.sheetHTML(P.lay,q.v);
+  try{
+    const el=$('stage').firstElementChild;
+    const canvas=await html2canvas(el,{scale:2000/el.offsetWidth,backgroundColor:'#fff',logging:false});
+    q.png=canvas.toDataURL('image/png'); q.w=canvas.width; q.h=canvas.height;
+  } finally { $('stage').innerHTML=''; }
+  return q;
+}
+// chạy việc tạo ảnh với nút đang bấm hiện "Đang tạo…"
+async function busy(btn, fn){
+  const old=btn.textContent; btn.disabled=true; btn.textContent='Đang tạo…';
+  try{ await fn(); }catch(e){ setMsg('Lỗi tạo file: '+e.message,'err'); }
+  finally{ btn.textContent=old; btn.disabled=false; }
+}
+$('preview').addEventListener('click',e=>{ const b=e.target.closest('button[data-k]'); if(b&&current){ const c=current; busy(b,()=>savePng(c.quotes[+b.dataset.k])); } });
 const fileName=(q,ext)=>`PTG_GSL_${current.code}_${q?q.m.key.toUpperCase():'Ca'+current.quotes.length+'PTTT'}.${ext}`;
 function download(blob,name){
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),8000);
 }
-async function savePng(q){ if(q&&q.png) download(await (await fetch(q.png)).blob(), fileName(q,'png')); }
-$('bPng').addEventListener('click', async()=>{
-  if(!current) return;
-  for(const q of current.quotes){ await savePng(q); await new Promise(r=>setTimeout(r,700)); }
+async function savePng(q){ await makePng(q); download(await (await fetch(q.png)).blob(), fileName(q,'png')); }
+$('bPng').addEventListener('click', ()=>{
+  if(!current) return; const c=current;
+  busy($('bPng'), async()=>{ for(const q of c.quotes){ await savePng(q); await new Promise(r=>setTimeout(r,700)); } });
 });
 $('bPdf').addEventListener('click', ()=>{
-  if(!current) return;
-  try{
-    const {jsPDF}=window.jspdf, qs=current.quotes.filter(q=>q.png);
+  if(!current) return; const c=current;
+  busy($('bPdf'), async()=>{
+    for(const q of c.quotes) await makePng(q);
+    const {jsPDF}=window.jspdf, qs=c.quotes;
     const W=595.28, H0=W*qs[0].h/qs[0].w;
     const doc=new jsPDF({unit:'pt',format:[W,H0],compress:true});
     qs.forEach((q,i)=>{ const H=W*q.h/q.w; if(i) doc.addPage([W,H]); doc.addImage(q.png,'PNG',0,0,W,H,undefined,'FAST'); });
-    download(doc.output('blob'), fileName(current.all?null:current.quotes[0],'pdf'));
-  }catch(e){ setMsg('Lỗi tạo PDF: '+e.message,'err'); }
+    download(doc.output('blob'), fileName(c.all?null:c.quotes[0],'pdf'));
+  });
 });
 $('bXls').addEventListener('click', async()=>{
   if(!current) return;

@@ -15,7 +15,7 @@ Web tự tìm các ô theo nhãn, nên khi CĐT đổi chiết khấu, lịch th
 - Ảnh phiếu lấy đúng vùng in (Print Area) của sheet phiếu.
 
 ## Giỏ hàng
-Khai báo ở `SOURCES` đầu phần script trong `index.html` (id file + gid của tab). Giỏ đứng trước được ưu tiên; căn chỉ có ở giỏ sau vẫn được thêm.
+Hiện chỉ dùng giỏ **Pitaland** (đã bỏ giỏ hàng chung). Khai báo ở `SOURCES` đầu phần script trong `index.html` (id file + gid của tab); nếu sau này thêm giỏ khác thì giỏ đứng trước được ưu tiên, căn chỉ có ở giỏ sau vẫn được thêm. Link giỏ hàng hiện ở mục **Tài liệu** cuối trang: sửa trong `index.html` (khối `docsCard`).
 - File Google Sheet phải để quyền **Bất kỳ ai có đường liên kết – Người xem**.
 - Bỏ các dòng đang **ẩn**, các căn tô **đỏ** (đã cọc) và các căn có cột "Tình trạng" là SOLD / đã bán / đã cọc / lock. Căn trùng trong 1 giỏ: lấy dòng đầu tiên.
 - Căn bị ẩn / tô đỏ / đã bán ở giỏ ưu tiên thì không lấy lại từ giỏ sau. Căn ở giỏ ưu tiên mà thiếu đơn giá thì lấy đơn giá từ giỏ sau.
@@ -24,7 +24,7 @@ Khai báo ở `SOURCES` đầu phần script trong `index.html` (id file + gid c
 - Phương thức có chữ "VAY" dùng **đơn giá có vay**, các phương thức khác dùng **đơn giá không vay**.
 
 ## Các file
-- `index.html` – giao diện, đồng bộ giỏ hàng, lọc căn, tải ảnh / PDF / Excel.
+- `index.html` – giao diện, đồng bộ giỏ hàng, lọc căn, tải ảnh / PDF / Excel, mục Tài liệu (file PTG + link giỏ hàng). Phiếu xem trước hiện bằng HTML; ảnh chỉ tạo khi bấm tải.
 - `ptg.js` – đọc file PTG và tính bằng HyperFormula (GPLv3) với chính công thức Excel trong file.
 - `gio.js` – đọc giỏ hàng Google Sheet (gồm màu ô và dòng ẩn).
 - `ptg/` – file PTG đang dùng.
