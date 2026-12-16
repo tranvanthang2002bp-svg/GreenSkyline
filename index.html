@@ -351,6 +351,8 @@ function update(){
   const quotes=methods.map(m=>{ const price=priceFor(code,m), sk=[code,m.name,price,o.ck72,o.ckSi,o.deposit,o.date].join('|');
     if(!SNAP.has(sk)) SNAP.set(sk,P.snapshot({code,price,method:m.name,...o}));
     return {m, price, v:SNAP.get(sk)}; });
+  // Cả 4 phương thức: xếp từ giá thấp đến cao (thông tin, phiếu xem trước, ảnh, PDF, Excel cùng thứ tự)
+  if(mk===ALL) quotes.sort((a,b)=>a.v['@total']-b.v['@total']);
   current={key,code,u,pu,quotes,all:mk===ALL};
   showInfo(current);
   renderPreview(current);
@@ -364,8 +366,8 @@ function showInfo(c){
     +(pu.sva>0?row('Sân vườn',m2(pu.sva)):'')
     +(tk.k==='DELUXE'?row('Chiều cao','6m4'):'');
   if(c.all){
-    h+=`<h3>Tổng giá căn hộ (gồm VAT + KPBT)</h3>`+c.quotes.map(q=>row(q.m.label,money(q.v['@total'])+' đ')).join('');
-    h+=`<div class="hint">Chi tiết từng phương thức xem trên phiếu bên dưới.</div>`;
+    h=`<div class="hint" style="margin:0 0 6px">Tổng giá gồm VAT và kinh phí bảo trì, xếp từ thấp đến cao.</div>`+h
+      +c.quotes.map(q=>row(q.m.label.toUpperCase(),money(q.v['@total'])+' đ')).join('');
     $('uInfo').innerHTML=h; return;
   }
   const q=c.quotes[0], v=q.v;
