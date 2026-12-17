@@ -30,7 +30,7 @@ details{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
 summary{cursor:pointer;font-weight:600;color:var(--brand);padding:6px 0}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 @media(max-width:480px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.btns{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:18px}
 button{font:inherit;font-weight:700;font-size:16px;color:#fff;background:var(--brand);border:0;border-radius:12px;min-height:50px;cursor:pointer;width:100%}
 button:disabled{background:#a9b8ae;cursor:default}
 button:not(:disabled):active{background:var(--brand2)}
@@ -129,7 +129,7 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
       <div class="hint">Đơn giá tự nhập dùng khi căn chưa có trong giỏ hàng hoặc muốn tính thử giá khác.</div>
     </details>
     <div class="btns">
-      <button id="bPng" disabled>Lưu ảnh</button>
+      <button id="bPng" disabled hidden>Lưu 4 ảnh</button>
       <button id="bPdf" disabled>Tải PDF</button>
       <button id="bXls" disabled>Tải Excel</button>
     </div>
@@ -143,7 +143,7 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
   <section class="card" id="previewCard" hidden>
     <h2>Phiếu tính giá xem trước</h2>
     <div id="preview"></div>
-    <div class="hint">Trên điện thoại: bấm "Lưu ảnh" rồi chọn "Lưu hình ảnh" để lưu cả các phiếu vào album một lần, hoặc nhấn giữ từng ảnh.</div>
+    <div class="hint">Bấm "Lưu ảnh" dưới mỗi phiếu (hoặc nhấn giữ ảnh) để lưu vào album. Khi chọn cả 4 phương thức, nút "Lưu 4 ảnh" ở trên lưu cả 4 phiếu một lần.</div>
   </section>
   <section class="card" id="docsCard">
     <details id="dBox" class="fold">
@@ -164,14 +164,14 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js"></script>
-<script src="ptg.js?v=20261216d"></script>
-<script src="gio.js?v=20261216d"></script>
+<script src="ptg.js?v=20261217a"></script>
+<script src="gio.js?v=20261217a"></script>
 <script>
 {
 /* ================= CẤU HÌNH ================= */
 const SYNC_SECONDS = 30;
 // Phiên bản web: đổi chuỗi này (và ?v= của ptg.js, gio.js) mỗi lần sửa web → máy đang mở bản cũ tự tải lại.
-const VERSION = '20261216d';
+const VERSION = '20261217a';
 // Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào;
 // căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
 // căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
@@ -308,6 +308,7 @@ let current=null, renderTok=0;
 function fillStatic(){
   $('method').innerHTML=P.methods.map(m=>`<option value="${esc(m.name)}">${esc(m.label)}${m.ck?` (CK ${pct(m.ck)})`:''}</option>`).join('')+`<option value="${ALL}">Cả ${P.methods.length} phương thức</option>`;
   $('method').value=ALL;
+  $('bPng').textContent=`Lưu ${P.methods.length} ảnh`;
   $('fMethod').innerHTML=P.methods.map(m=>`<option value="${esc(m.name)}">${esc(m.label)}</option>`).join('');
   $('ckSi').innerHTML=`<option value="0">Không áp dụng</option>`+P.si.map(s=>`<option value="${s.rate}">${esc(s.label)} (${pct(s.rate)})</option>`).join('');
   $('ptgFile').textContent=`File PTG đang dùng: ${P.file}`;
@@ -323,6 +324,8 @@ function showEmpty(status){
   $('previewCard').hidden=true; $('preview').innerHTML='';
 }
 function update(){
+  // nút "Lưu x ảnh" ở trên chỉ hiện khi chọn cả các phương thức; từng phiếu có nút "Lưu ảnh" riêng bên dưới
+  $('bPng').hidden=$('method').value!==ALL;
   const raw=$('code').value.trim();
   if(!P){ setMsg(ptgErr?'Lỗi đọc file PTG: '+ptgErr:'Đang đọc file PTG…', ptgErr?'err':''); return showEmpty(ptgErr?'Lỗi file PTG':'Đang tải'); }
   if(!raw){ setMsg(''); return showEmpty('Nhập mã căn để bắt đầu'); }
@@ -389,7 +392,7 @@ async function renderPreview(c){
   const tok=++renderTok;
   $('previewCard').hidden=false;
   $('preview').innerHTML=c.quotes.map((q,k)=>`<div class="pv"><h3>${c.quotes.length>1?esc(q.m.label):''}</h3><div id="pv${k}" class="pvbox"></div>`+
-    (c.quotes.length>1?`<button class="small" data-k="${k}">Lưu ảnh này</button>`:'')+`</div>`).join('');
+    `<button class="small" data-k="${k}">Lưu ảnh</button></div>`).join('');
   setButtons(true);
   for(let k=0;k<c.quotes.length;k++){
     if(k) await new Promise(r=>setTimeout(r,0)); // nhường cho trình duyệt vẽ phiếu trước
