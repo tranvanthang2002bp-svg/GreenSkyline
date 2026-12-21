@@ -164,19 +164,28 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js"></script>
-<script src="ptg.js?v=20261217a"></script>
-<script src="gio.js?v=20261217a"></script>
+<script src="ptg.js?v=20261221a"></script>
+<script src="gio.js?v=20261221a"></script>
 <script>
 {
 /* ================= CẤU HÌNH ================= */
 const SYNC_SECONDS = 30;
 // Phiên bản web: đổi chuỗi này (và ?v= của ptg.js, gio.js) mỗi lần sửa web → máy đang mở bản cũ tự tải lại.
-const VERSION = '20261217a';
+const VERSION = '20261221a';
 // Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào;
 // căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
 // căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
 const SOURCES = [
   {name:'GH Pitaland', id:'1c9-xdlEgXF9MraIXku6iQ2hIkdHgfnhZ', gid:'1849321475'},
+  // Giỏ thêm: căn nhập tay (không có trong Google Sheet). Pitaland ưu tiên hơn nếu trùng mã.
+  // Mỗi dòng: [mã căn, loại, thông thủy, tim tường, đơn giá không vay, đơn giá có vay]. Xoá dòng = xoá căn.
+  {name:'Giỏ thêm', rows:[
+    ['T2.08.01','Studio',38.70,43.70,61947000,63186000],
+    ['T2.08.03','Studio',36.00,40.10,63819000,65095000],
+    ['T2.08.14','Studio',40.20,44.80,63807000,65083000],
+    ['T2.08.10','1PN+',  48.70,54.10,65169000,66472000],
+    ['T2.14.10','1PN+',  46.30,51.80,66035000,67356000],
+  ]},
 ];
 // Repo GitHub chứa thư mục ptg/ (tự nhận từ địa chỉ trang khi chạy trên GitHub Pages)
 const FALLBACK_REPO = 'tranvanthang2002bp-svg/GreenSkyline';
@@ -254,7 +263,8 @@ const FILL=['typ','dt','tt','dgKV','totKV','dgV','totV'];
 async function sync(){
   if(syncing) return; syncing=true;
   try{
-    const res=await Promise.allSettled(SOURCES.map(s=>GioHang.fetchSource(ExcelJS,s)));
+    const res=await Promise.allSettled(SOURCES.map(s=>s.rows ? Promise.resolve({gone:[], units:s.rows.map(([code,typ,tt,dt,dgKV,dgV])=>
+      ({code,typ,tt,dt,dgKV,dgV,totKV:Math.round(dgKV*dt),totV:Math.round(dgV*dt),book:''}))}) : GioHang.fetchSource(ExcelJS,s)));
     const failed=res.map((r,i)=>r.status==='rejected'?`${SOURCES[i].name}: ${r.reason&&r.reason.message||'lỗi'}`:null).filter(Boolean);
     // giỏ lỗi tạm thời: dùng lần đọc gần nhất, tối đa 10 phút
     res.forEach((r,i)=>{ if(r.status==='fulfilled') LAST[i]={...r.value,at:Date.now()}; else if(LAST[i]&&Date.now()-LAST[i].at>600000) LAST[i]=null; });

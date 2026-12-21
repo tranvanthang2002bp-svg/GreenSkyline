@@ -31,3 +31,6 @@ Hiện chỉ dùng giỏ **Pitaland** (đã bỏ giỏ hàng chung). Khai báo �
 
 ## Cập nhật web
 Mỗi lần sửa web, đổi chuỗi `VERSION` trong `index.html` (và `?v=` sau `ptg.js`, `gio.js`). Trang đang mở trên điện thoại sẽ tự tải lại bản mới trong vòng 30 giây hoặc khi mở lại trang, không bị kẹt bản cũ trong bộ nhớ đệm.
+
+## Giỏ thêm (căn nhập tay)
+Trong `SOURCES` của `index.html` có mục `Giỏ thêm`: mỗi dòng `[mã căn, loại, thông thủy, tim tường, đơn giá không vay, đơn giá có vay]`. Thêm / xoá dòng để thêm / bớt căn (nhớ đổi `VERSION`). Giỏ Pitaland ưu tiên hơn nếu trùng mã; căn Pitaland tô đỏ / ẩn thì không lấy từ giỏ thêm.
