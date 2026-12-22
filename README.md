@@ -34,3 +34,7 @@ Mỗi lần sửa web, đổi chuỗi `VERSION` trong `index.html` (và `?v=` sa
 
 ## Giỏ thêm (căn nhập tay)
 Trong `SOURCES` của `index.html` có mục `Giỏ thêm`: mỗi dòng `[mã căn, loại, thông thủy, tim tường, đơn giá không vay, đơn giá có vay]`. Thêm / xoá dòng để thêm / bớt căn (nhớ đổi `VERSION`). Giỏ Pitaland ưu tiên hơn nếu trùng mã; căn Pitaland tô đỏ / ẩn thì không lấy từ giỏ thêm.
+
+## Lọc căn giá tốt (tools/)
+`tools/loc-can.js` tính giá mọi căn còn bán y như web và in 5 căn rẻ nhất mỗi loại (giá từ thanh toán nhanh đến vay).
+Chạy: `cd tools && npm install && node loc-can.js <file giỏ Pitaland .xlsx> [số căn mỗi loại]` (không có file thì tự tải từ Google Sheets).

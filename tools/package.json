@@ -1,0 +1,6 @@
+{
+  "name": "greenskyline-tools",
+  "private": true,
+  "description": "Lọc căn giá tốt từ giỏ hàng + file PTG (chạy bằng Node)",
+  "dependencies": { "exceljs": "4.4.0", "hyperformula": "2.7.1" }
+}
