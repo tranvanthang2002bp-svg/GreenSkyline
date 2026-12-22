@@ -1,0 +1,27 @@
+# Mỗi sáng tải giỏ Pitaland, lọc căn giá tốt (tools/loc-can.js) và lưu vào bao-cao/gia-tot.txt
+name: Loc can gia tot
+on:
+  schedule:
+    - cron: '40 0 * * *'   # 7h40 sáng giờ Việt Nam
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  loc-can:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Lọc căn
+        run: |
+          cd tools && npm install --no-audit --no-fund
+          node loc-can.js "" 5 > ../bao-cao/gia-tot.txt
+          cat ../bao-cao/gia-tot.txt
+      - name: Lưu kết quả
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bao-cao/gia-tot.txt
+          git diff --cached --quiet || (git commit -m "Cập nhật căn giá tốt $(TZ=Asia/Ho_Chi_Minh date +%d/%m/%Y)" && git push)
