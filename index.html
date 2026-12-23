@@ -89,14 +89,15 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 
   <section class="card" id="filterCard">
     <details id="fBox">
-      <summary><h2>Lọc căn</h2><span class="fsub">Tìm căn theo tháp, loại căn, tầng, giá</span></summary>
+      <summary><h2>Lọc căn</h2><span class="fsub">Tìm căn theo tháp, loại căn, tầng, hướng, giá</span></summary>
       <div class="fgrid">
         <div><label for="fTower">Tháp</label><select id="fTower"></select></div>
         <div><label for="fType">Loại căn</label><select id="fType"></select></div>
         <div><label for="fFloor">Tầng</label><select id="fFloor">
           <option value="">Tất cả tầng</option><option value="0-9">Tầng thấp (dưới 10)</option>
           <option value="10-20">Tầng trung (10–20)</option><option value="21-99">Tầng cao (trên 20)</option></select></div>
-        <div><label for="fSort">Sắp xếp</label><select id="fSort">
+        <div><label for="fHuong">Hướng ban công</label><select id="fHuong"></select></div>
+        <div class="full"><label for="fSort">Sắp xếp</label><select id="fSort">
           <option value="pa">Giá thấp → cao</option><option value="pd">Giá cao → thấp</option>
           <option value="fa">Tầng thấp → cao</option><option value="fd">Tầng cao → thấp</option></select></div>
         <div class="full"><label for="fMethod">Tính giá theo</label><select id="fMethod"></select></div>
@@ -167,14 +168,14 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js"></script>
-<script src="ptg.js?v=20261223a"></script>
-<script src="gio.js?v=20261223a"></script>
+<script src="ptg.js?v=20261223b"></script>
+<script src="gio.js?v=20261223b"></script>
 <script>
 {
 /* ================= CẤU HÌNH ================= */
 const SYNC_SECONDS = 30;
 // Phiên bản web: đổi chuỗi này (và ?v= của ptg.js, gio.js) mỗi lần sửa web → máy đang mở bản cũ tự tải lại.
-const VERSION = '20261223a';
+const VERSION = '20261223b';
 // Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào;
 // căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
 // căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
@@ -395,6 +396,7 @@ const HUONG_MAP={
   T4:[[f=>f===1,{1:TB,2:TB,3:TB,4:TB,5:TB,6:TB,7:DN,8:DN,9:DN,10:DN,11:DN}]],
   T5:[[f=>f===1,{1:TB,2:TB}]],
 };
+const HUONG_ORDER=['Đông','Tây','Nam','Bắc','Đông Bắc','Đông Nam','Tây Bắc','Tây Nam'];
 function huongOf(code){
   const m=String(code||'').toUpperCase().match(/^(T\d[AB]?)\.(\d+)\.(\d+)/); if(!m) return '';
   const f=+m[2], c=+m[3];
@@ -543,6 +545,11 @@ function fillFilter(){
   const tl=[...types].sort((a,b)=>rank(a[0])-rank(b[0])||a[1].localeCompare(b[1]));
   $('fType').innerHTML=`<option value="">Tất cả loại</option>`+tl.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
   if(tl.some(x=>x[0]===keepY)) $('fType').value=keepY;
+  const keepH=$('fHuong').value, hs=new Set();
+  for(const c of UNITS.keys()) if(!tw||towerOf(c)===tw){ const h=huongOf(c); if(h) hs.add(h); }
+  const hl=HUONG_ORDER.filter(h=>hs.has(h));
+  $('fHuong').innerHTML=`<option value="">Tất cả hướng</option>`+hl.map(h=>`<option value="${h}">${h}</option>`).join('');
+  if(hl.includes(keepH)) $('fHuong').value=keepH;
 }
 async function runFilter(reset){
   if(reset) fShow=20;
@@ -550,9 +557,9 @@ async function runFilter(reset){
   const clear=t=>{ $('fCount').textContent=t; $('fList').innerHTML=''; $('fMore').hidden=true; };
   if(!$('fBox').open) return;
   if(!P||!UNITS.size) return clear(P?'Đang tải giỏ hàng…':(ptgErr?'Lỗi đọc file PTG':'Đang đọc file PTG…'));
-  const tw=$('fTower').value, ty=$('fType').value, fl=$('fFloor').value, m=P.methods.find(x=>x.name===$('fMethod').value)||P.methods[0], o=opts();
+  const tw=$('fTower').value, ty=$('fType').value, fl=$('fFloor').value, hg=$('fHuong').value, m=P.methods.find(x=>x.name===$('fMethod').value)||P.methods[0], o=opts();
   const [f1,f2]=fl?fl.split('-').map(Number):[0,999];
-  const list=[...UNITS.keys()].filter(c=>(!tw||towerOf(c)===tw)&&(!ty||unitType(c).k===ty)&&floorOf(c)>=f1&&floorOf(c)<=f2).sort();
+  const list=[...UNITS.keys()].filter(c=>(!tw||towerOf(c)===tw)&&(!ty||unitType(c).k===ty)&&floorOf(c)>=f1&&floorOf(c)<=f2&&(!hg||huongOf(c)===hg)).sort();
   const out=[]; let miss=0;
   for(let i=0;i<list.length;i++){
     const c=list[i];
@@ -566,13 +573,13 @@ async function runFilter(reset){
   out.sort((a,b)=>(so[0]==='p'?a.total-b.total:a.floor-b.floor||a.total-b.total)*d||a.code.localeCompare(b.code));
   $('fCount').textContent=`Tìm thấy ${out.length} căn`+(miss?` · ${miss} căn thiếu giá hoặc không có trong PTG`:'');
   $('fList').innerHTML=out.slice(0,fShow).map(r=>{ const u=UNITS.get(r.code), pu=P.units.get(r.code);
-    return `<div class="fi${r.code===fSel?' on':''}" data-c="${r.code}"><div><b>${r.code}</b>${u.book?'<span class="tag">Đang book</span>':''}<small>Tháp ${esc(pu.thap)} · ${esc(unitType(r.code).l)} · Tầng ${r.floor}</small><small>Tim tường ${m2(pu.gfa)} · TT ${m2(pu.nfa)}</small></div><div class="pr">${tyStr(r.total)}<small>${money(r.total)}</small></div></div>`; }).join('');
+    return `<div class="fi${r.code===fSel?' on':''}" data-c="${r.code}"><div><b>${r.code}</b>${u.book?'<span class="tag">Đang book</span>':''}<small>Tháp ${esc(pu.thap)} · ${esc(unitType(r.code).l)} · Tầng ${r.floor}${huongOf(r.code)?` · <span style="white-space:nowrap">BC ${huongOf(r.code)}</span>`:''}</small><small>Tim tường ${m2(pu.gfa)} · TT ${m2(pu.nfa)}</small></div><div class="pr">${tyStr(r.total)}<small>${money(r.total)}</small></div></div>`; }).join('');
   $('fMore').hidden=out.length<=fShow;
   $('fMore').textContent=`Xem thêm (còn ${out.length-fShow} căn)`;
 }
 $('fBox').addEventListener('toggle',()=>runFilter(true));
 $('fTower').addEventListener('change',()=>{ fillFilter(); runFilter(true); });
-for(const id of ['fType','fFloor','fMethod','fSort']) $(id).addEventListener('change',()=>runFilter(true));
+for(const id of ['fType','fFloor','fHuong','fMethod','fSort']) $(id).addEventListener('change',()=>runFilter(true));
 $('fMore').addEventListener('click',()=>{ fShow+=20; runFilter(false); });
 $('fList').addEventListener('click',e=>{
   const it=e.target.closest('.fi'); if(!it) return;
