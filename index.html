@@ -96,7 +96,7 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
         <div><label for="fFloor">Tầng</label><select id="fFloor">
           <option value="">Tất cả tầng</option><option value="0-9">Tầng thấp (dưới 10)</option>
           <option value="10-20">Tầng trung (10–20)</option><option value="21-99">Tầng cao (trên 20)</option></select></div>
-        <div><label for="fHuong">Hướng</label><select id="fHuong"></select></div>
+        <div><label for="fHuong">Hướng ban công</label><select id="fHuong"></select></div>
         <div class="full"><label for="fSort">Sắp xếp</label><select id="fSort">
           <option value="pa">Giá thấp → cao</option><option value="pd">Giá cao → thấp</option>
           <option value="fa">Tầng thấp → cao</option><option value="fd">Tầng cao → thấp</option></select></div>
@@ -168,14 +168,14 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js"></script>
-<script src="ptg.js?v=20261223c"></script>
-<script src="gio.js?v=20261223c"></script>
+<script src="ptg.js?v=20261223d"></script>
+<script src="gio.js?v=20261223d"></script>
 <script>
 {
 /* ================= CẤU HÌNH ================= */
 const SYNC_SECONDS = 30;
 // Phiên bản web: đổi chuỗi này (và ?v= của ptg.js, gio.js) mỗi lần sửa web → máy đang mở bản cũ tự tải lại.
-const VERSION = '20261223c';
+const VERSION = '20261223d';
 // Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào;
 // căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
 // căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
@@ -573,7 +573,7 @@ async function runFilter(reset){
   out.sort((a,b)=>(so[0]==='p'?a.total-b.total:a.floor-b.floor||a.total-b.total)*d||a.code.localeCompare(b.code));
   $('fCount').textContent=`Tìm thấy ${out.length} căn`+(miss?` · ${miss} căn thiếu giá hoặc không có trong PTG`:'');
   $('fList').innerHTML=out.slice(0,fShow).map(r=>{ const u=UNITS.get(r.code), pu=P.units.get(r.code);
-    return `<div class="fi${r.code===fSel?' on':''}" data-c="${r.code}"><div><b>${r.code}</b>${u.book?'<span class="tag">Đang book</span>':''}<small>Tháp ${esc(pu.thap)} · ${esc(unitType(r.code).l)} · Tầng ${r.floor}${huongOf(r.code)?` · <span style="white-space:nowrap">Hướng ${huongOf(r.code)}</span>`:''}</small><small>Tim tường ${m2(pu.gfa)} · TT ${m2(pu.nfa)}</small></div><div class="pr">${tyStr(r.total)}<small>${money(r.total)}</small></div></div>`; }).join('');
+    return `<div class="fi${r.code===fSel?' on':''}" data-c="${r.code}"><div><b>${r.code}</b>${u.book?'<span class="tag">Đang book</span>':''}<small>Tháp ${esc(pu.thap)} · ${esc(unitType(r.code).l)} · Tầng ${r.floor}${huongOf(r.code)?` · <span style="white-space:nowrap">${huongOf(r.code)}</span>`:''}</small><small>Tim tường ${m2(pu.gfa)} · TT ${m2(pu.nfa)}</small></div><div class="pr">${tyStr(r.total)}<small>${money(r.total)}</small></div></div>`; }).join('');
   $('fMore').hidden=out.length<=fShow;
   $('fMore').textContent=`Xem thêm (còn ${out.length-fShow} căn)`;
 }
