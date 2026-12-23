@@ -76,7 +76,7 @@ function extraRows(){
   for(const k of [...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b))){
     const list=groups.get(k).sort((a,b)=>a.min-b.min);
     out.push(`${(LABEL[k]||k).toUpperCase()} (${list.length} căn)`);
-    list.slice(0,+perType).forEach((x,i)=>out.push(`${i+1}. ${x.code} · ${m2(x.gfa)}m²${huongOf(x.code)?' · BC '+huongOf(x.code):''} · ${ty(x.min)} - ${ty(x.max)}${x.book?' · đang book':''}${x.src!=='Pitaland'?' · '+x.src:''}`));
+    list.slice(0,+perType).forEach((x,i)=>out.push(`${i+1}. ${x.code} · ${m2(x.gfa)}m²${huongOf(x.code)?' · Hướng '+huongOf(x.code):''} · ${ty(x.min)} - ${ty(x.max)}${x.book?' · đang book':''}${x.src!=='Pitaland'?' · '+x.src:''}`));
     out.push('');
   }
   if(skip) out.push(`(${skip} căn bỏ qua vì thiếu giá hoặc không có trong file PTG)`);
