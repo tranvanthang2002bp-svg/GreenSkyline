@@ -77,6 +77,11 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 .uhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .uhead h2{margin-bottom:0;font-size:20px}
 .huong{font-weight:700;font-size:12px;color:#1f3a2e;background:#e8efe9;border:1px solid #c9d8cc;border-radius:999px;padding:4px 9px;white-space:nowrap;margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+button.chip{font:inherit;font-size:14px;font-weight:600;width:auto;min-height:0;padding:7px 13px;border-radius:999px;border:1px solid #c9d8cc;background:#fff;color:#1f3a2e;cursor:pointer}
+button.chip:not(:disabled):active{background:#e8efe9}
+button.chip.on,button.chip.on:not(:disabled):active{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.hsub{font-weight:400;font-size:12px;color:#7a857f}
 </style>
 </head>
 <body>
@@ -93,13 +98,13 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
       <div class="fgrid">
         <div><label for="fTower">Tháp</label><select id="fTower"></select></div>
         <div><label for="fType">Loại căn</label><select id="fType"></select></div>
-        <div><label for="fFloor">Tầng</label><select id="fFloor">
+        <div class="full"><label for="fFloor">Tầng</label><select id="fFloor">
           <option value="">Tất cả tầng</option><option value="0-9">Tầng thấp (dưới 10)</option>
           <option value="10-20">Tầng trung (10–20)</option><option value="21-99">Tầng cao (trên 20)</option></select></div>
-        <div><label for="fHuong">Hướng ban công</label><select id="fHuong"></select></div>
         <div class="full"><label for="fSort">Sắp xếp</label><select id="fSort">
           <option value="pa">Giá thấp → cao</option><option value="pd">Giá cao → thấp</option>
           <option value="fa">Tầng thấp → cao</option><option value="fd">Tầng cao → thấp</option></select></div>
+        <div class="full"><label>Hướng ban công <span class="hsub">(chọn được nhiều hướng)</span></label><div id="fHuong" class="chips"></div></div>
         <div class="full"><label for="fMethod">Tính giá theo</label><select id="fMethod"></select></div>
       </div>
       <div class="hint">Giá hiển thị = Tổng giá căn hộ theo PTG (giá HĐMB đã trừ chiết khấu, gồm VAT và KPBT), theo các lựa chọn chiết khấu ở phần báo giá bên dưới. Bấm vào 1 căn để ra phiếu.</div>
@@ -168,14 +173,14 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js"></script>
-<script src="ptg.js?v=20261223d"></script>
-<script src="gio.js?v=20261223d"></script>
+<script src="ptg.js?v=20261223e"></script>
+<script src="gio.js?v=20261223e"></script>
 <script>
 {
 /* ================= CẤU HÌNH ================= */
 const SYNC_SECONDS = 30;
 // Phiên bản web: đổi chuỗi này (và ?v= của ptg.js, gio.js) mỗi lần sửa web → máy đang mở bản cũ tự tải lại.
-const VERSION = '20261223d';
+const VERSION = '20261223e';
 // Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào;
 // căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
 // căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
@@ -532,7 +537,7 @@ $('bXls').addEventListener('click', async()=>{
 });
 
 /* ================= LỌC CĂN ================= */
-let fShow=20, fSel=null, fTok=0;
+let fShow=20, fSel=null, fTok=0; const fHg=new Set();
 function unitType(code){ const pu=P&&P.units.get(code), u=UNITS.get(code); return typeKey(pu&&pu.loai||u&&u.typ); }
 function fillFilter(){
   const keepT=$('fTower').value, keepY=$('fType').value;
@@ -545,11 +550,12 @@ function fillFilter(){
   const tl=[...types].sort((a,b)=>rank(a[0])-rank(b[0])||a[1].localeCompare(b[1]));
   $('fType').innerHTML=`<option value="">Tất cả loại</option>`+tl.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
   if(tl.some(x=>x[0]===keepY)) $('fType').value=keepY;
-  const keepH=$('fHuong').value, hs=new Set();
+  const hs=new Set();
   for(const c of UNITS.keys()) if(!tw||towerOf(c)===tw){ const h=huongOf(c); if(h) hs.add(h); }
   const hl=HUONG_ORDER.filter(h=>hs.has(h));
-  $('fHuong').innerHTML=`<option value="">Tất cả hướng</option>`+hl.map(h=>`<option value="${h}">${h}</option>`).join('');
-  if(hl.includes(keepH)) $('fHuong').value=keepH;
+  for(const h of [...fHg]) if(!hl.includes(h)) fHg.delete(h);
+  $('fHuong').innerHTML=`<button type="button" class="chip${fHg.size?'':' on'}" data-h="">Tất cả</button>`
+    +hl.map(h=>`<button type="button" class="chip${fHg.has(h)?' on':''}" data-h="${h}">${h}</button>`).join('');
 }
 async function runFilter(reset){
   if(reset) fShow=20;
@@ -557,9 +563,9 @@ async function runFilter(reset){
   const clear=t=>{ $('fCount').textContent=t; $('fList').innerHTML=''; $('fMore').hidden=true; };
   if(!$('fBox').open) return;
   if(!P||!UNITS.size) return clear(P?'Đang tải giỏ hàng…':(ptgErr?'Lỗi đọc file PTG':'Đang đọc file PTG…'));
-  const tw=$('fTower').value, ty=$('fType').value, fl=$('fFloor').value, hg=$('fHuong').value, m=P.methods.find(x=>x.name===$('fMethod').value)||P.methods[0], o=opts();
+  const tw=$('fTower').value, ty=$('fType').value, fl=$('fFloor').value, m=P.methods.find(x=>x.name===$('fMethod').value)||P.methods[0], o=opts();
   const [f1,f2]=fl?fl.split('-').map(Number):[0,999];
-  const list=[...UNITS.keys()].filter(c=>(!tw||towerOf(c)===tw)&&(!ty||unitType(c).k===ty)&&floorOf(c)>=f1&&floorOf(c)<=f2&&(!hg||huongOf(c)===hg)).sort();
+  const list=[...UNITS.keys()].filter(c=>(!tw||towerOf(c)===tw)&&(!ty||unitType(c).k===ty)&&floorOf(c)>=f1&&floorOf(c)<=f2&&(!fHg.size||fHg.has(huongOf(c)))).sort();
   const out=[]; let miss=0;
   for(let i=0;i<list.length;i++){
     const c=list[i];
@@ -579,7 +585,13 @@ async function runFilter(reset){
 }
 $('fBox').addEventListener('toggle',()=>runFilter(true));
 $('fTower').addEventListener('change',()=>{ fillFilter(); runFilter(true); });
-for(const id of ['fType','fFloor','fHuong','fMethod','fSort']) $(id).addEventListener('change',()=>runFilter(true));
+$('fHuong').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  const h=b.dataset.h; if(!h) fHg.clear(); else if(fHg.has(h)) fHg.delete(h); else fHg.add(h);
+  for(const x of $('fHuong').children) x.classList.toggle('on', x.dataset.h ? fHg.has(x.dataset.h) : !fHg.size);
+  runFilter(true);
+});
+for(const id of ['fType','fFloor','fMethod','fSort']) $(id).addEventListener('change',()=>runFilter(true));
 $('fMore').addEventListener('click',()=>{ fShow+=20; runFilter(false); });
 $('fList').addEventListener('click',e=>{
   const it=e.target.closest('.fi'); if(!it) return;
