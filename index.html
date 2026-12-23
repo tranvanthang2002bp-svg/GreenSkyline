@@ -74,6 +74,9 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 .xl td.nw{white-space:nowrap;overflow:visible}
 .xl .sp{position:relative;z-index:1}
 .xlwrap{background:#fff;padding:14px;display:inline-block}
+.uhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.uhead h2{margin-bottom:0;font-size:20px}
+.huong{font-weight:700;font-size:12px;color:#1f3a2e;background:#e8efe9;border:1px solid #c9d8cc;border-radius:999px;padding:4px 9px;white-space:nowrap;margin-left:auto}
 </style>
 </head>
 <body>
@@ -136,7 +139,7 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
   </section>
 
   <section class="card">
-    <h2 id="uTitle">Thông tin căn hộ</h2>
+    <div class="uhead"><h2 id="uTitle">Thông tin căn hộ</h2><span id="uHuong" class="huong" hidden></span></div>
     <div id="uInfo" class="rows"><div><span>Trạng thái</span><span>Nhập mã căn để bắt đầu</span></div></div>
   </section>
 
@@ -164,14 +167,14 @@ button.small{min-height:44px;font-size:15px;margin-top:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/hyperformula@2.7.1/dist/hyperformula.full.min.js"></script>
-<script src="ptg.js?v=20261221a"></script>
-<script src="gio.js?v=20261221a"></script>
+<script src="ptg.js?v=20261223a"></script>
+<script src="gio.js?v=20261223a"></script>
 <script>
 {
 /* ================= CẤU HÌNH ================= */
 const SYNC_SECONDS = 30;
 // Phiên bản web: đổi chuỗi này (và ?v= của ptg.js, gio.js) mỗi lần sửa web → máy đang mở bản cũ tự tải lại.
-const VERSION = '20261221a';
+const VERSION = '20261223a';
 // Giỏ hàng: giỏ đứng trước được ưu tiên. Căn chỉ có ở giỏ sau vẫn được thêm vào;
 // căn có ở giỏ trước nhưng thiếu đơn giá / diện tích thì lấy phần thiếu từ giỏ sau;
 // căn bị ẩn / tô đỏ / đã bán ở giỏ trước thì không lấy lại từ giỏ sau.
@@ -329,7 +332,7 @@ function setMsg(t,cls){ $('msg').textContent=t; $('msg').className='msg '+(cls||
 function setButtons(on){ for(const b of ['bPng','bPdf','bXls']) $(b).disabled=!on; }
 function showEmpty(status){
   current=null; renderTok++; setButtons(false);
-  $('uTitle').textContent='Thông tin căn hộ';
+  $('uTitle').textContent='Thông tin căn hộ'; $('uHuong').hidden=true;
   $('uInfo').innerHTML=`<div><span>Trạng thái</span><span>${esc(status)}</span></div>`;
   $('previewCard').hidden=true; $('preview').innerHTML='';
 }
@@ -372,9 +375,36 @@ function update(){
   showInfo(current);
   renderPreview(current);
 }
+// Hướng ban công, đọc từ mặt bằng tầng của CĐT (260105 & 260127 - MBT.pdf), la bàn: Bắc lệch 45° về bên phải.
+// Khóa: tòa → [điều kiện tầng, {vị trí căn: hướng}]; lấy dòng đầu tiên khớp tầng.
+const TB='Tây Bắc',DN='Đông Nam',DB='Đông Bắc',TN='Tây Nam',D='Đông',T='Tây';
+const HUONG_MAP={
+  T1:[[f=>f===28,{1:T,2:DB,3:D,4:DN,5:T}],
+      [f=>f>=3,{1:T,2:T,3:DB,4:D,5:D,6:D,7:D,8:D,9:D,10:DN,11:T,12:T}]],
+  T2:[[f=>f===1,{4:TB,5:DB,6:DB,7:DB,8:DB,9:DB,10:DB,11:TN}],
+      [f=>f===2,{1:TN,2:TN,3:TN,4:TN,5:TN,6:DB}],
+      [f=>f===3,{1:DB,2:DB,3:DB,4:DB,5:DB,6:TN,7:TN}],
+      [f=>f===28,{1:TN,2:TN,3:TN,4:DB,5:DB,6:DB,7:DB,8:TN}],
+      [f=>f>=4,{1:TN,2:TN,3:TN,4:TN,5:TN,6:DB,7:DB,8:DB,9:DB,10:DB,11:DB,12:DB,13:TN,14:TN}]],
+  T3A:[[f=>f===40,{1:DN,2:TB,3:TB,4:TB,5:DN}],
+       [f=>f>=3,{1:DN,2:DN,3:TB,4:TB,5:TB,6:TB,7:TB,8:DN}]],
+  T3B:[[f=>f===40,{1:DN,2:TB,3:TB,4:TB,5:DN}],
+       [f=>f>=3,{1:DN,2:TB,3:TB,4:TB,5:TB,6:TB,7:DN,8:DN}]],
+  T3:[[f=>f===1,{1:DN,2:DN,3:TB,4:TB,5:TB,6:TB,7:TB,8:TB,9:TB,10:TB,11:TB,12:DN,13:DN,14:DN,15:DN}],
+      [f=>f===2,{1:DN,2:TB,3:TB}]],
+  T4:[[f=>f===1,{1:TB,2:TB,3:TB,4:TB,5:TB,6:TB,7:DN,8:DN,9:DN,10:DN,11:DN}]],
+  T5:[[f=>f===1,{1:TB,2:TB}]],
+};
+function huongOf(code){
+  const m=String(code||'').toUpperCase().match(/^(T\d[AB]?)\.(\d+)\.(\d+)/); if(!m) return '';
+  const f=+m[2], c=+m[3];
+  for(const [ok,map] of HUONG_MAP[m[1]]||[]) if(ok(f)) return map[c]||'';
+  return '';
+}
 function showInfo(c){
   const {u,pu,code}=c, tk=typeKey(pu.loai||u&&u.typ);
   $('uTitle').textContent=`${code} · ${tk.l.toUpperCase()}`;
+  const hg=huongOf(code), hb=$('uHuong'); hb.textContent=hg?'Ban công '+hg:''; hb.hidden=!hg;
   const row=(a,b,bold)=>`<div${bold?' style="font-weight:800"':''}><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
   // thông tin căn: tim tường, thông thủy, sân vườn (nếu có), chiều cao (căn Deluxe)
   let h=row('Tim tường',m2(pu.gfa))+row('Thông thủy',m2(pu.nfa))

@@ -29,6 +29,10 @@ async function loadCart(file){
   return GioHang.parse(wb.worksheets.find(w=>w.state!=='hidden')||wb.worksheets[0]);
 }
 // "Giỏ thêm" khai báo trong index.html
+// hướng ban công: dùng chung bảng HUONG_MAP trong index.html
+const huongOf=(()=>{ const a=html.indexOf("const TB='Tây Bắc'"), b=html.indexOf('function showInfo(c){');
+  if(a<0||b<0) return ()=>'';
+  return new Function(html.slice(a,b)+'\nreturn huongOf;')(); })();
 function extraRows(){
   const m=html.match(/name:'Giỏ thêm', rows:\[([\s\S]*?)\]\},/); if(!m) return [];
   return [...m[1].matchAll(/\['([^']+)','([^']*)',\s*([\d.]+),\s*([\d.]+),\s*(\d+),\s*(\d+)\]/g)]
@@ -72,7 +76,7 @@ function extraRows(){
   for(const k of [...groups.keys()].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b))){
     const list=groups.get(k).sort((a,b)=>a.min-b.min);
     out.push(`${(LABEL[k]||k).toUpperCase()} (${list.length} căn)`);
-    list.slice(0,+perType).forEach((x,i)=>out.push(`${i+1}. ${x.code} · ${m2(x.gfa)}m² · ${ty(x.min)} - ${ty(x.max)}${x.book?' · đang book':''}${x.src!=='Pitaland'?' · '+x.src:''}`));
+    list.slice(0,+perType).forEach((x,i)=>out.push(`${i+1}. ${x.code} · ${m2(x.gfa)}m²${huongOf(x.code)?' · BC '+huongOf(x.code):''} · ${ty(x.min)} - ${ty(x.max)}${x.book?' · đang book':''}${x.src!=='Pitaland'?' · '+x.src:''}`));
     out.push('');
   }
   if(skip) out.push(`(${skip} căn bỏ qua vì thiếu giá hoặc không có trong file PTG)`);
